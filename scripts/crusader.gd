@@ -75,8 +75,9 @@ func take_hit(amount: float, _melee: bool) -> float:
 	if dead:
 		return 0.0
 	hp -= amount
-	hit_flash = 0.12
+	hit_flash = 0.16
 	pose = "hit"
+	DamageNumber.burst(get_parent(), global_position, amount, false)
 	if hp <= 0.0:
 		_die()
 	return amount
@@ -138,6 +139,7 @@ func _resolve_tell(player: Node2D) -> void:
 	var hit := _player_in_tell(player)
 	if hit:
 		Game.apply_damage(22.0)
+		DamageNumber.burst(get_parent(), player.global_position, 22.0 * (1.0 - Game.current_armor()), true)
 		if player.has_method("receive_forced_hit"):
 			player.hit_flash = 0.2
 	if tell_kind == "charge":

@@ -9,7 +9,7 @@ var hit_ids: Dictionary = {}
 
 
 func launch(direction: Vector2, shot_damage: float, is_hex: bool, pierce: int, chain: int) -> void:
-	velocity = direction.normalized() * (240.0 if is_hex else 320.0)
+	velocity = direction.normalized() * (340.0 if is_hex else 440.0)
 	damage = shot_damage
 	pierce_left = pierce
 	chain_left = chain

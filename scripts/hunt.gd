@@ -1,7 +1,7 @@
 extends Node2D
 
-const MAP_W := 34
-const MAP_H := 34
+const MAP_W := 64
+const MAP_H := 64
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const CRUSADER_SCENE := preload("res://scenes/crusader.tscn")
@@ -12,7 +12,7 @@ const CRUSADER_SCENE := preload("res://scenes/crusader.tscn")
 @onready var hud: CanvasLayer = $HUD
 
 var player: CharacterBody2D
-var spawn_timer: float = 0.6
+var spawn_timer: float = 0.35
 var intro_time: float = 4.0
 var hunt_limit: float = Game.HUNT_SECONDS
 var verify_mode: bool = false
@@ -98,6 +98,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_aim") and Game.hunt_running and not Game.paused_for_card:
+		Game.click_aim = not Game.click_aim
+		return
 	if event.is_action_pressed("pause") and Game.hunt_running and not Game.paused_for_card:
 		get_tree().paused = not get_tree().paused
 
@@ -107,8 +110,8 @@ func _build_cathedral_steps() -> void:
 		for tx in range(MAP_W):
 			var tile := Sprite2D.new()
 			var edge := tx < 2 or ty < 2 or tx > MAP_W - 3 or ty > MAP_H - 3
-			var plaza := tx >= 12 and tx <= 21 and ty >= 8 and ty <= 16
-			var stairs := tx >= 15 and tx <= 18 and ty >= 16 and ty <= 26
+			var plaza := tx >= 24 and tx <= 40 and ty >= 14 and ty <= 28
+			var stairs := tx >= 29 and tx <= 35 and ty >= 28 and ty <= 54
 			if edge:
 				tile.texture = tile_edge
 			elif plaza:
@@ -123,22 +126,32 @@ func _build_cathedral_steps() -> void:
 			tile.position = iso(tx, ty)
 			ground.add_child(tile)
 
-	_add_building(iso(17, 6), "res://assets/buildings/cathedral.png", Vector2(90, 36), 120.0)
-	_add_building(iso(8, 12), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
-	_add_building(iso(26, 12), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
-	_add_building(iso(7, 22), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
-	_add_building(iso(27, 22), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
-	_add_building(iso(10, 18), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
-	_add_building(iso(24, 18), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(32, 9), "res://assets/buildings/cathedral.png", Vector2(90, 36), 120.0)
+	_add_building(iso(10, 14), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(18, 12), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(46, 12), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(54, 16), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(8, 28), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(16, 34), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(48, 34), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(56, 28), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(10, 46), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(20, 50), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(44, 50), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(54, 46), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(12, 20), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(52, 22), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(22, 40), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(42, 42), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
 
-	for pos in [iso(13, 11), iso(21, 11), iso(13, 15), iso(21, 15), iso(14, 20), iso(20, 20), iso(16, 28)]:
+	for pos in [iso(25, 16), iso(39, 16), iso(25, 26), iso(39, 26), iso(28, 34), iso(36, 34), iso(28, 46), iso(36, 46), iso(32, 56), iso(18, 24), iso(46, 24)]:
 		_add_prop(pos, "res://assets/buildings/lamp.png", Vector2(0, -36))
-	for pos in [iso(11, 9), iso(12, 8), iso(22, 9), iso(23, 8), iso(12, 25), iso(22, 25)]:
+	for pos in [iso(23, 15), iso(24, 13), iso(41, 15), iso(42, 13), iso(24, 52), iso(40, 52), iso(14, 38), iso(50, 38)]:
 		_add_prop(pos, "res://assets/buildings/grave.png", Vector2(0, -28))
-	_add_prop(iso(15, 14), "res://assets/buildings/coffin.png", Vector2(0, -10))
-	_add_prop(iso(19, 13), "res://assets/buildings/coffin.png", Vector2(0, -10))
-	_add_prop(iso(17, 10), "res://assets/buildings/banner.png", Vector2(0, -32))
-	_add_prop(iso(18, 27), "res://assets/buildings/broken_seal.png", Vector2(0, -16))
+	_add_prop(iso(28, 22), "res://assets/buildings/coffin.png", Vector2(0, -10))
+	_add_prop(iso(36, 21), "res://assets/buildings/coffin.png", Vector2(0, -10))
+	_add_prop(iso(32, 16), "res://assets/buildings/banner.png", Vector2(0, -32))
+	_add_prop(iso(33, 54), "res://assets/buildings/broken_seal.png", Vector2(0, -16))
 	_add_bounds()
 
 
@@ -147,8 +160,8 @@ func _build_lantern_ward() -> void:
 		for tx in range(MAP_W):
 			var tile := Sprite2D.new()
 			var edge := tx < 2 or ty < 2 or tx > MAP_W - 3 or ty > MAP_H - 3
-			var square := tx >= 13 and tx <= 20 and ty >= 13 and ty <= 20
-			var alley := (tx == 8 or tx == 25 or ty == 9 or ty == 24) and not square
+			var square := tx >= 26 and tx <= 38 and ty >= 26 and ty <= 38
+			var alley := (tx == 14 or tx == 50 or ty == 16 or ty == 48) and not square
 			if edge:
 				tile.texture = tile_edge
 			elif square:
@@ -161,17 +174,20 @@ func _build_lantern_ward() -> void:
 			tile.position = iso(tx, ty)
 			ground.add_child(tile)
 
-	for ty in [6, 11, 22, 27]:
-		_add_building(iso(6, ty), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
-		_add_building(iso(27, ty), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
-	_add_building(iso(10, 16), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
-	_add_building(iso(23, 16), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
-	_add_building(iso(16, 5), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
-	_add_building(iso(16, 28), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	for ty in [8, 16, 24, 40, 48, 56]:
+		_add_building(iso(8, ty), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+		_add_building(iso(56, ty), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	for tx in [18, 28, 38, 48]:
+		_add_building(iso(tx, 8), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+		_add_building(iso(tx, 56), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	_add_building(iso(18, 30), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	_add_building(iso(46, 30), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+	_add_building(iso(32, 6), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+	_add_building(iso(32, 58), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
 
-	for pos in [iso(12, 12), iso(21, 12), iso(12, 21), iso(21, 21), iso(16, 10), iso(9, 18), iso(24, 18)]:
+	for pos in [iso(24, 24), iso(40, 24), iso(24, 40), iso(40, 40), iso(32, 20), iso(16, 32), iso(48, 32), iso(20, 44), iso(44, 18)]:
 		_add_prop(pos, "res://assets/buildings/ward_lantern.png", Vector2(0, -40))
-	for pos in [iso(11, 14), iso(22, 14), iso(14, 23), iso(19, 8)]:
+	for pos in [iso(22, 28), iso(42, 28), iso(26, 46), iso(38, 12), iso(14, 36), iso(50, 36)]:
 		_add_prop(pos, "res://assets/buildings/ration_board.png", Vector2(0, -20))
 	_add_bounds()
 
@@ -246,9 +262,9 @@ func _add_bounds() -> void:
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
 	if Game.district == "ward":
-		player.position = iso(16, 30)
+		player.position = iso(32, 52)
 	else:
-		player.position = iso(17, 29)
+		player.position = iso(32, 56)
 	world.add_child(player)
 
 
@@ -257,7 +273,7 @@ func spawn_crusader() -> CharacterBody2D:
 		return crusader
 	boss_spawned = true
 	crusader = CRUSADER_SCENE.instantiate()
-	crusader.position = iso(17, 12)
+	crusader.position = iso(32, 20)
 	world.add_child(crusader)
 	return crusader
 
@@ -275,19 +291,19 @@ func _spawn_director(delta: float) -> void:
 	if spawn_timer > 0.0:
 		return
 	var t: float = Game.hunt_time
-	var interval: float = 1.35
-	var pack: int = 1
-	var cap: int = 10
-	if t > 60.0:
-		interval = 1.05
-		pack = 2
-		cap = 16
-	if t > 180.0:
-		interval = 0.8
+	var interval: float = 0.78
+	var pack: int = 2
+	var cap: int = 16
+	if t > 40.0:
+		interval = 0.64
 		pack = 3
-		cap = 24
+		cap = 22
+	if t > 150.0:
+		interval = 0.50
+		pack = 3
+		cap = 28
 	if Game.district == "ward":
-		interval *= 0.85
+		interval *= 0.88
 		cap += 4
 	spawn_timer = interval
 	var alive := get_tree().get_nodes_in_group("enemies").size()
@@ -300,11 +316,11 @@ func _spawn_director(delta: float) -> void:
 func _spawn_enemy(t: float) -> void:
 	var enemy: CharacterBody2D = ENEMY_SCENE.instantiate()
 	var kind: String = "hunter"
-	if t > 40.0 and randf() < 0.45:
+	if t > 28.0 and randf() < 0.45:
 		kind = "hound"
 	enemy.setup(kind)
 	var angle := randf() * TAU
-	var dist := 260.0 + randf() * 80.0
+	var dist := 250.0 + randf() * 70.0
 	enemy.position = player.position + Vector2(cos(angle), sin(angle) * 0.55) * dist
 	world.add_child(enemy)
 
@@ -392,11 +408,13 @@ func _refresh_hud() -> void:
 		place, Game.path_id.capitalize(), minutes, seconds, int(Game.hp), int(Game.max_hp), Game.level, Game.xp, Game.xp_to_level, Game.kills, boss_line
 	]
 	if intro_time > 0.0:
-		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q\nThe dash is short, and it does not make her safe."
+		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q    Tab: click aim\nThe dash is short, and it does not make her safe."
 	elif Game.boss_active:
 		hint.text = "Read the marked ground. Dash out before the blow lands. The dash does not make her safe."
+	elif Game.click_aim:
+		hint.text = "Click aim is on. The Crimson Queen faces the mouse. Tab returns facing to movement."
 	else:
-		hint.text = "Dash cooldown is on the bar. Standing in the pack still costs blood."
+		hint.text = "Standing still lets the pack close. Tab turns on click aim. Dash cooldown is on the bar."
 
 
 func _fade_prompt() -> void:

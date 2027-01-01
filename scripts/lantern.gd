@@ -126,7 +126,7 @@ func _run_verify() -> void:
 	if Game.max_hp >= 90.0 or Game.blood_heal_ratio > 0.01:
 		failures.append("hex path stats were not applied")
 	Game.choose_path("fang")
-	if Game.blood_heal_ratio < 0.3:
+	if Game.blood_heal_ratio < 0.08:
 		failures.append("fang melee heal was not applied")
 	Game.skill_points = 2
 	var before := Game.max_hp
@@ -151,6 +151,8 @@ func _run_verify() -> void:
 			buildings += 1
 	if buildings < 8:
 		failures.append("lantern ward buildings missing count=%d" % buildings)
+	if ward.MAP_W < 56 or ward.MAP_H < 56:
+		failures.append("lantern ward is still the small plaza")
 	if not ward.world.y_sort_enabled:
 		failures.append("lantern ward y-sort is off")
 	ward.queue_free()

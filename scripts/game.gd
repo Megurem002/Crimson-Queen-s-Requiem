@@ -11,6 +11,7 @@ var hunt_complete: bool = false
 var dead: bool = false
 var paused_for_card: bool = false
 var boss_active: bool = false
+var click_aim: bool = false
 
 var path_id: String = ""
 var district: String = "cathedral"
@@ -32,7 +33,7 @@ var card_thirst: float = 0.0
 var max_hp: float = 120.0
 var hp: float = 120.0
 var move_speed: float = 148.0
-var parasol_damage: float = 14.0
+var parasol_damage: float = 16.0
 var parasol_cooldown: float = 0.72
 var bite_damage: float = 28.0
 var bite_cooldown: float = 2.4
@@ -83,6 +84,8 @@ func reset_night() -> void:
 	hunt_complete = false
 	paused_for_card = false
 	boss_active = false
+	click_aim = false
+	parasol_cooldown = 0.40
 	_recompute_stats()
 	hp = max_hp
 	hp_changed.emit()
@@ -275,13 +278,13 @@ func complete_district() -> void:
 func _recompute_stats() -> void:
 	var base_hp := 120.0
 	var base_armor := 0.18
-	var base_heal := 0.38
+	var base_heal := 0.10
 	var base_speed := 148.0
 	thirst_trickle = 0.0
-	drink_amount = 5.0
-	pool_lifetime = 5.0
+	drink_amount = 4.0
+	pool_lifetime = 4.2
 	shot_damage = 11.0
-	shot_cooldown = 0.55
+	shot_cooldown = 0.34
 	pierce = 0
 	nova_radius = 0.0
 	silver_bonus = 0.0
@@ -295,24 +298,24 @@ func _recompute_stats() -> void:
 			base_armor = 0.08
 			base_heal = 0.04
 			base_speed = 156.0
-			thirst_trickle = 1.1
+			thirst_trickle = 0.35
 			shot_damage = 12.0
-			shot_cooldown = 0.5
+			shot_cooldown = 0.30
 		"hex":
 			base_hp = 78.0
 			base_armor = 0.04
 			base_heal = 0.0
 			base_speed = 150.0
-			thirst_trickle = 0.7
+			thirst_trickle = 0.22
 			shot_damage = 13.0
-			shot_cooldown = 0.68
+			shot_cooldown = 0.40
 			nova_radius = 0.0
 		_:
 			if path_id == "":
 				path_id = ""
 			base_hp = 120.0
 			base_armor = 0.18
-			base_heal = 0.38
+			base_heal = 0.10
 	if unlocked.get("vitality", false):
 		base_hp += 22.0
 	if unlocked.get("thirst", false):
@@ -326,15 +329,15 @@ func _recompute_stats() -> void:
 		pickup_radius = 36.0
 	if unlocked.get("rend", false):
 		card_damage += 0.0
-		parasol_damage = 18.0
+		parasol_damage = 20.0
 	else:
-		parasol_damage = 14.0
+		parasol_damage = 16.0
 	if unlocked.get("bite", false):
 		bite_damage = 36.0
-		bite_cooldown = 1.8
+		bite_cooldown = 1.15
 	else:
 		bite_damage = 28.0
-		bite_cooldown = 2.4
+		bite_cooldown = 1.35
 	if unlocked.get("riposte", false):
 		riposte_armor = 0.12
 	if unlocked.get("crimson_guard", false):

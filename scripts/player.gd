@@ -2,10 +2,10 @@ extends CharacterBody2D
 
 const DASH_SPEED := 780.0
 const DASH_TIME := 0.20
-const HIT_IFRAMES := 0.45
-const PARASOL_RANGE := 54.0
-const BITE_RANGE := 36.0
-const SHOT_RANGE := 240.0
+const HIT_IFRAMES := 0.36
+const PARASOL_RANGE := 72.0
+const BITE_RANGE := 44.0
+const SHOT_RANGE := 260.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var hurtbox: Area2D = $Hurtbox
@@ -69,7 +69,12 @@ func _physics_process(delta: float) -> void:
 	hurt_lock = maxf(0.0, hurt_lock - delta)
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if input_dir.length() > 0.1:
+	if Game.click_aim:
+		var aim := get_global_mouse_position() - global_position
+		if aim.length() > 6.0:
+			facing = aim.normalized()
+			facing_name = SpriteAtlas.dir_from_vector(facing, facing_name)
+	elif input_dir.length() > 0.1:
 		facing = input_dir.normalized()
 		facing_name = SpriteAtlas.dir_from_vector(facing, facing_name)
 
@@ -136,19 +141,23 @@ func _parasol_sweep() -> void:
 	parasol_timer = Game.parasol_cooldown
 	_spawn_arc()
 	var reach := PARASOL_RANGE + (8.0 if Game.unlocked.get("rend", false) else 0.0)
+	var struck := false
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.dead:
 			continue
 		var offset: Vector2 = enemy.global_position - global_position
 		if offset.length() > reach:
 			continue
-		if offset.normalized().dot(facing) < 0.05 and offset.length() > 18.0:
+		# Close bodies still connect while she turns. Farther hits stay in the facing arc.
+		if offset.length() > 16.0 and offset.normalized().dot(facing) < 0.18:
 			continue
 		var dealt: float = enemy.take_hit(Game.parasol_damage, true)
 		var healed: float = dealt * Game.blood_heal_ratio
 		Game.heal(healed)
-		_spawn_spray()
+		struck = true
 		melee_hit.emit(dealt, healed)
+	if struck:
+		_spawn_spray()
 
 
 func _bite() -> void:
@@ -174,11 +183,15 @@ func _bite() -> void:
 
 func _fire_bolt(is_hex: bool) -> void:
 	shot_timer = Game.shot_cooldown
-	var target := _nearest_enemy(SHOT_RANGE)
-	if target == null:
-		return
-	facing = (target.global_position - global_position).normalized()
-	facing_name = SpriteAtlas.dir_from_vector(facing, facing_name)
+	if Game.click_aim:
+		if facing.length() < 0.1:
+			return
+	else:
+		var target := _nearest_enemy(SHOT_RANGE)
+		if target == null:
+			return
+		facing = (target.global_position - global_position).normalized()
+		facing_name = SpriteAtlas.dir_from_vector(facing, facing_name)
 	var bolt := Area2D.new()
 	bolt.set_script(load("res://scripts/bolt.gd"))
 	get_parent().add_child(bolt)
@@ -254,22 +267,30 @@ func _nearest_enemy(max_range: float) -> Node2D:
 func _check_contact() -> void:
 	if hurt_lock > 0.0:
 		return
+	var closest: Node2D = null
+	var closest_dist := INF
+	var amount := 10.0
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy) or enemy.dead:
 			continue
 		var radius: float = 16.0
 		if "contact_radius" in enemy:
 			radius = enemy.contact_radius
-		if enemy.global_position.distance_to(global_position) <= radius + 14.0:
-			var amount: float = 10.0
+		var dist: float = enemy.global_position.distance_to(global_position)
+		if dist <= radius + 16.0 and dist < closest_dist:
+			closest = enemy
+			closest_dist = dist
+			amount = 10.0
 			if "contact_damage" in enemy:
 				amount = enemy.contact_damage
-			Game.apply_damage(amount)
-			hit_flash = 0.18
-			hurt_lock = HIT_IFRAMES
-			_set_pose("hit")
-			took_damage.emit(amount, dashing)
-			return
+	if closest == null:
+		return
+	Game.apply_damage(amount)
+	hit_flash = 0.18
+	hurt_lock = HIT_IFRAMES
+	_set_pose("hit")
+	DamageNumber.burst(get_parent(), global_position, amount * (1.0 - Game.current_armor()), true)
+	took_damage.emit(amount, dashing)
 
 
 func _drink_nearby_pools() -> void:
@@ -296,6 +317,7 @@ func _distant_thirst(delta: float) -> void:
 func receive_forced_hit(amount: float) -> void:
 	Game.apply_damage(amount)
 	hit_flash = 0.18
+	DamageNumber.burst(get_parent(), global_position, amount * (1.0 - Game.current_armor()), true)
 	took_damage.emit(amount, dashing)
 
 
@@ -303,12 +325,13 @@ func _spawn_arc() -> void:
 	var fx := Sprite2D.new()
 	fx.texture = load("res://assets/vfx/parasol_arc.png")
 	fx.centered = true
-	fx.global_position = global_position + facing * 28.0 + Vector2(0, -24)
+	fx.global_position = global_position + facing * 32.0 + Vector2(0, -24)
+	fx.scale = Vector2(1.2, 1.2)
 	fx.rotation = facing.angle()
 	fx.z_index = z_index + 1
 	get_parent().add_child(fx)
 	var tw := fx.create_tween()
-	tw.tween_property(fx, "modulate:a", 0.0, 0.18)
+	tw.tween_property(fx, "modulate:a", 0.0, 0.12)
 	tw.tween_callback(fx.queue_free)
 
 
