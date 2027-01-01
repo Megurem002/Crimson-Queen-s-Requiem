@@ -18,7 +18,7 @@ godot --path .
 - Dash: Space or Shift (short forward dash, cooldown, no invulnerability)
 - Bite: F, Fang only
 - Spend Hunger: Q
-- Click aim: Tab toggles facing and shots toward the mouse. WASD facing stays the default.
+- Aim: hold the left mouse button to face and shoot toward the cursor. Release to face movement again.
 - Pause: Esc
 - Confirm menus: Enter
 

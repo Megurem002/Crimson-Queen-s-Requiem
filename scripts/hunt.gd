@@ -98,9 +98,6 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_aim") and Game.hunt_running and not Game.paused_for_card:
-		Game.click_aim = not Game.click_aim
-		return
 	if event.is_action_pressed("pause") and Game.hunt_running and not Game.paused_for_card:
 		get_tree().paused = not get_tree().paused
 
@@ -408,13 +405,13 @@ func _refresh_hud() -> void:
 		place, Game.path_id.capitalize(), minutes, seconds, int(Game.hp), int(Game.max_hp), Game.level, Game.xp, Game.xp_to_level, Game.kills, boss_line
 	]
 	if intro_time > 0.0:
-		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q    Tab: click aim\nThe dash is short, and it does not make her safe."
+		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q    Hold left mouse to aim\nThe dash is short, and it does not make her safe."
 	elif Game.boss_active:
 		hint.text = "Read the marked ground. Dash out before the blow lands. The dash does not make her safe."
-	elif Game.click_aim:
-		hint.text = "Click aim is on. The Crimson Queen faces the mouse. Tab returns facing to movement."
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		hint.text = "Holding left mouse aims toward the cursor. Release to face movement again."
 	else:
-		hint.text = "Standing still lets the pack close. Tab turns on click aim. Dash cooldown is on the bar."
+		hint.text = "Standing still lets the pack close. Hold left mouse to aim. Dash cooldown is on the bar."
 
 
 func _fade_prompt() -> void:

@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	hurt_lock = maxf(0.0, hurt_lock - delta)
 
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if Game.click_aim:
+	if _mouse_aiming():
 		var aim := get_global_mouse_position() - global_position
 		if aim.length() > 6.0:
 			facing = aim.normalized()
@@ -183,7 +183,7 @@ func _bite() -> void:
 
 func _fire_bolt(is_hex: bool) -> void:
 	shot_timer = Game.shot_cooldown
-	if Game.click_aim:
+	if _mouse_aiming():
 		if facing.length() < 0.1:
 			return
 	else:
@@ -397,3 +397,7 @@ func dash_ready_ratio() -> float:
 	if dashing:
 		return 0.0
 	return 1.0 - clampf(dash_cooldown / Game.dash_cooldown_max, 0.0, 1.0)
+
+
+func _mouse_aiming() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)

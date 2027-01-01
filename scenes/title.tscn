@@ -67,5 +67,5 @@ offset_top = 600.0
 offset_right = 700.0
 offset_bottom = 700.0
 theme_override_colors/font_color = Color(0.82, 0.76, 0.7, 1)
-text = "WASD / arrows move    Space or Shift dash    F bite    Q spend Hunger    Tab click aim
+text = "WASD / arrows move    Space or Shift dash    F bite    Q spend Hunger    Hold left mouse to aim
 Choose Fang, Hunt, or Hex at the first lantern. The dash does not grant safety."

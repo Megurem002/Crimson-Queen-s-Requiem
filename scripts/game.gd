@@ -11,7 +11,6 @@ var hunt_complete: bool = false
 var dead: bool = false
 var paused_for_card: bool = false
 var boss_active: bool = false
-var click_aim: bool = false
 
 var path_id: String = ""
 var district: String = "cathedral"
@@ -84,7 +83,6 @@ func reset_night() -> void:
 	hunt_complete = false
 	paused_for_card = false
 	boss_active = false
-	click_aim = false
 	parasol_cooldown = 0.40
 	_recompute_stats()
 	hp = max_hp
