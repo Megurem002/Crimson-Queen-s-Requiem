@@ -84,6 +84,8 @@ func take_hit(amount: float, melee: bool) -> float:
 	pose = "hit"
 	if melee:
 		_spray_on_player()
+	elif amount >= 8.0:
+		_spawn_pool()
 	if hp <= 0.0:
 		_die()
 	return amount
@@ -96,6 +98,8 @@ func _die() -> void:
 	collision_mask = 0
 	_spawn_gem()
 	_spawn_pool()
+	if Game.path_id == "hex":
+		Game.heal(3.5)
 	pose = "death"
 	_update_sprite()
 	var tw := create_tween()
