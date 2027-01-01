@@ -1,9 +1,10 @@
 extends Node2D
 
-const MAP_W := 34
-const MAP_H := 34
+const MAP_W := 64
+const MAP_H := 64
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
+const CRUSADER_SCENE := preload("res://scenes/crusader.tscn")
 
 @onready var ground: Node2D = $Ground
 @onready var world: Node2D = $World
@@ -11,21 +12,25 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 @onready var hud: CanvasLayer = $HUD
 
 var player: CharacterBody2D
-var spawn_timer: float = 0.6
-var intro_time: float = 5.0
+var spawn_timer: float = 0.35
+var intro_time: float = 4.0
 var hunt_limit: float = Game.HUNT_SECONDS
 var verify_mode: bool = false
 var verify_log: PackedStringArray = PackedStringArray()
 var card_layer: Control
 var overlay: ColorRect
 var overlay_label: Label
-var prompt_label: Label
+var boss_spawned: bool = false
+var crusader: CharacterBody2D
 
 var tile_cobble_a: Texture2D
 var tile_cobble_b: Texture2D
 var tile_stair: Texture2D
 var tile_plaza: Texture2D
 var tile_edge: Texture2D
+var tile_ward: Texture2D
+var tile_alley: Texture2D
+var tile_square: Texture2D
 
 
 func iso(tx: float, ty: float) -> Vector2:
@@ -38,13 +43,23 @@ func _ready() -> void:
 	tile_stair = load("res://assets/tiles/stair.png")
 	tile_plaza = load("res://assets/tiles/plaza.png")
 	tile_edge = load("res://assets/tiles/edge.png")
+	tile_ward = load("res://assets/tiles/ward_cobble.png")
+	tile_alley = load("res://assets/tiles/ward_alley.png")
+	tile_square = load("res://assets/tiles/ward_square.png")
 	world.y_sort_enabled = true
 	ground.z_index = -20
-	_build_cathedral_steps()
+	if Game.path_id == "":
+		Game.choose_path("fang")
+	if Game.district == "ward":
+		_build_lantern_ward()
+		hunt_limit = Game.WARD_SECONDS
+	else:
+		_build_cathedral_steps()
+		hunt_limit = Game.HUNT_SECONDS
 	_spawn_player()
 	camera.target = player
 	camera.global_position = player.global_position
-	Game.start_hunt()
+	Game.begin_district(Game.district)
 	Game.leveled_up.connect(_on_level_up)
 	Game.hunt_ended.connect(_on_hunt_ended)
 	if OS.get_cmdline_user_args().has("--verify"):
@@ -52,6 +67,9 @@ func _ready() -> void:
 		intro_time = 0.0
 		hunt_limit = 8.0
 		call_deferred("_run_verify")
+	if OS.get_cmdline_user_args().has("--boss"):
+		intro_time = 0.0
+		call_deferred("spawn_crusader")
 	_refresh_hud()
 
 
@@ -71,10 +89,10 @@ func _process(delta: float) -> void:
 	if Game.hunt_running:
 		Game.hunt_time += delta
 		_spawn_director(delta)
-		if Game.hunt_time >= hunt_limit:
-			Game.hunt_running = false
-			Game.hunt_complete = true
-			Game.hunt_ended.emit(true)
+		if Game.district == "cathedral" and not boss_spawned and Game.hunt_time >= Game.BOSS_SPAWN_AT:
+			spawn_crusader()
+		if Game.district == "ward" and Game.hunt_time >= hunt_limit:
+			Game.complete_district()
 	_refresh_hud()
 	_fade_prompt()
 
@@ -89,8 +107,8 @@ func _build_cathedral_steps() -> void:
 		for tx in range(MAP_W):
 			var tile := Sprite2D.new()
 			var edge := tx < 2 or ty < 2 or tx > MAP_W - 3 or ty > MAP_H - 3
-			var plaza := tx >= 12 and tx <= 21 and ty >= 8 and ty <= 16
-			var stairs := tx >= 15 and tx <= 18 and ty >= 16 and ty <= 26
+			var plaza := tx >= 24 and tx <= 40 and ty >= 14 and ty <= 28
+			var stairs := tx >= 29 and tx <= 35 and ty >= 28 and ty <= 54
 			if edge:
 				tile.texture = tile_edge
 			elif plaza:
@@ -105,23 +123,69 @@ func _build_cathedral_steps() -> void:
 			tile.position = iso(tx, ty)
 			ground.add_child(tile)
 
-	_add_building(iso(17, 6), "res://assets/buildings/cathedral.png", Vector2(90, 36), 120.0)
-	_add_building(iso(8, 12), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
-	_add_building(iso(26, 12), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
-	_add_building(iso(7, 22), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
-	_add_building(iso(27, 22), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
-	_add_building(iso(10, 18), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
-	_add_building(iso(24, 18), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(32, 9), "res://assets/buildings/cathedral.png", Vector2(90, 36), 120.0)
+	_add_building(iso(10, 14), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(18, 12), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(46, 12), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(54, 16), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(8, 28), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(16, 34), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(48, 34), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(56, 28), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(10, 46), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(20, 50), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(44, 50), "res://assets/buildings/house_a.png", Vector2(48, 22), 70.0)
+	_add_building(iso(54, 46), "res://assets/buildings/house_b.png", Vector2(48, 22), 70.0)
+	_add_building(iso(12, 20), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(52, 22), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(22, 40), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
+	_add_building(iso(42, 42), "res://assets/buildings/post.png", Vector2(40, 18), 60.0)
 
-	for pos in [iso(13, 11), iso(21, 11), iso(13, 15), iso(21, 15), iso(14, 20), iso(20, 20), iso(16, 28)]:
+	for pos in [iso(25, 16), iso(39, 16), iso(25, 26), iso(39, 26), iso(28, 34), iso(36, 34), iso(28, 46), iso(36, 46), iso(32, 56), iso(18, 24), iso(46, 24)]:
 		_add_prop(pos, "res://assets/buildings/lamp.png", Vector2(0, -36))
-	for pos in [iso(11, 9), iso(12, 8), iso(22, 9), iso(23, 8), iso(12, 25), iso(22, 25)]:
+	for pos in [iso(23, 15), iso(24, 13), iso(41, 15), iso(42, 13), iso(24, 52), iso(40, 52), iso(14, 38), iso(50, 38)]:
 		_add_prop(pos, "res://assets/buildings/grave.png", Vector2(0, -28))
-	_add_prop(iso(15, 14), "res://assets/buildings/coffin.png", Vector2(0, -10))
-	_add_prop(iso(19, 13), "res://assets/buildings/coffin.png", Vector2(0, -10))
-	_add_prop(iso(17, 10), "res://assets/buildings/banner.png", Vector2(0, -32))
-	_add_prop(iso(18, 27), "res://assets/buildings/broken_seal.png", Vector2(0, -16))
+	_add_prop(iso(28, 22), "res://assets/buildings/coffin.png", Vector2(0, -10))
+	_add_prop(iso(36, 21), "res://assets/buildings/coffin.png", Vector2(0, -10))
+	_add_prop(iso(32, 16), "res://assets/buildings/banner.png", Vector2(0, -32))
+	_add_prop(iso(33, 54), "res://assets/buildings/broken_seal.png", Vector2(0, -16))
+	_add_bounds()
 
+
+func _build_lantern_ward() -> void:
+	for ty in range(MAP_H):
+		for tx in range(MAP_W):
+			var tile := Sprite2D.new()
+			var edge := tx < 2 or ty < 2 or tx > MAP_W - 3 or ty > MAP_H - 3
+			var square := tx >= 26 and tx <= 38 and ty >= 26 and ty <= 38
+			var alley := (tx == 14 or tx == 50 or ty == 16 or ty == 48) and not square
+			if edge:
+				tile.texture = tile_edge
+			elif square:
+				tile.texture = tile_square
+			elif alley:
+				tile.texture = tile_alley
+			else:
+				tile.texture = tile_ward
+			tile.centered = true
+			tile.position = iso(tx, ty)
+			ground.add_child(tile)
+
+	for ty in [8, 16, 24, 40, 48, 56]:
+		_add_building(iso(8, ty), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+		_add_building(iso(56, ty), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	for tx in [18, 28, 38, 48]:
+		_add_building(iso(tx, 8), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+		_add_building(iso(tx, 56), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	_add_building(iso(18, 30), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+	_add_building(iso(46, 30), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+	_add_building(iso(32, 6), "res://assets/buildings/tenement.png", Vector2(46, 22), 64.0)
+	_add_building(iso(32, 58), "res://assets/buildings/shuttered.png", Vector2(44, 20), 64.0)
+
+	for pos in [iso(24, 24), iso(40, 24), iso(24, 40), iso(40, 40), iso(32, 20), iso(16, 32), iso(48, 32), iso(20, 44), iso(44, 18)]:
+		_add_prop(pos, "res://assets/buildings/ward_lantern.png", Vector2(0, -40))
+	for pos in [iso(22, 28), iso(42, 28), iso(26, 46), iso(38, 12), iso(14, 36), iso(50, 36)]:
+		_add_prop(pos, "res://assets/buildings/ration_board.png", Vector2(0, -20))
 	_add_bounds()
 
 
@@ -194,34 +258,50 @@ func _add_bounds() -> void:
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
-	player.position = iso(17, 29)
+	if Game.district == "ward":
+		player.position = iso(32, 52)
+	else:
+		player.position = iso(32, 56)
 	world.add_child(player)
 
 
+func spawn_crusader() -> CharacterBody2D:
+	if boss_spawned and crusader and is_instance_valid(crusader):
+		return crusader
+	boss_spawned = true
+	crusader = CRUSADER_SCENE.instantiate()
+	crusader.position = iso(32, 20)
+	world.add_child(crusader)
+	return crusader
+
+
 func _spawn_director(delta: float) -> void:
+	if Game.boss_active:
+		# Adds still trickle, but the plaza stays readable.
+		spawn_timer -= delta
+		if spawn_timer <= 0.0:
+			spawn_timer = 2.4
+			if get_tree().get_nodes_in_group("enemies").size() < 8:
+				_spawn_enemy(Game.hunt_time)
+		return
 	spawn_timer -= delta
 	if spawn_timer > 0.0:
 		return
 	var t: float = Game.hunt_time
-	var interval: float = 1.35
-	var pack: int = 1
-	var cap: int = 10
-	if t > 60.0:
-		interval = 1.05
-		pack = 2
-		cap = 16
-	if t > 180.0:
-		interval = 0.8
+	var interval: float = 0.78
+	var pack: int = 2
+	var cap: int = 16
+	if t > 40.0:
+		interval = 0.64
 		pack = 3
-		cap = 24
-	if t > 360.0:
-		interval = 0.62
-		pack = 4
-		cap = 32
-	if t > 500.0:
-		interval = 0.5
-		pack = 5
-		cap = 40
+		cap = 22
+	if t > 150.0:
+		interval = 0.50
+		pack = 3
+		cap = 28
+	if Game.district == "ward":
+		interval *= 0.88
+		cap += 4
 	spawn_timer = interval
 	var alive := get_tree().get_nodes_in_group("enemies").size()
 	for i in range(pack):
@@ -233,13 +313,11 @@ func _spawn_director(delta: float) -> void:
 func _spawn_enemy(t: float) -> void:
 	var enemy: CharacterBody2D = ENEMY_SCENE.instantiate()
 	var kind: String = "hunter"
-	if t > 40.0 and randf() < 0.45:
+	if t > 28.0 and randf() < 0.45:
 		kind = "hound"
 	enemy.setup(kind)
 	var angle := randf() * TAU
-	var dist := 260.0 + randf() * 80.0
-	if camera.zoom.x < 0.8:
-		dist += 80.0
+	var dist := 250.0 + randf() * 70.0
 	enemy.position = player.position + Vector2(cos(angle), sin(angle) * 0.55) * dist
 	world.add_child(enemy)
 
@@ -293,14 +371,16 @@ func _on_hunt_ended(success: bool) -> void:
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.add_child(overlay)
 	overlay_label = Label.new()
-	overlay_label.position = Vector2(280, 240)
-	overlay_label.size = Vector2(720, 200)
+	overlay_label.position = Vector2(240, 240)
+	overlay_label.size = Vector2(800, 200)
 	overlay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_label.add_theme_font_size_override("font_size", 24)
-	if success:
-		overlay_label.text = "Cathedral Steps holds.\nThe first hunt ends. The rest of the night is still ahead.\nKills: %d    Level: %d\nPress Enter to return to the lantern." % [Game.kills, Game.level]
+	if success and Game.district == "cathedral":
+		overlay_label.text = "The elite crusader falls.\nThe lantern beyond the steps is lit.\nPress Enter to rest."
+	elif success:
+		overlay_label.text = "Lantern Ward holds.\nThe rest of the night is still ahead.\nPress Enter to return to the title."
 	else:
-		overlay_label.text = "The Crimson Queen falls.\nThe hunt returns to the outer lantern.\nPress Enter to retry Cathedral Steps."
+		overlay_label.text = "The Crimson Queen falls.\nThe hunt returns to the last lantern.\nPress Enter to rest."
 	overlay.add_child(overlay_label)
 
 
@@ -310,34 +390,46 @@ func _refresh_hud() -> void:
 	var hunger_bar: ColorRect = hud.get_node("HungerFill")
 	var info: Label = hud.get_node("Info")
 	var hint: Label = hud.get_node("Hint")
-	hp_bar.size.x = 280.0 * clampf(Game.hp / Game.max_hp, 0.0, 1.0)
+	hp_bar.size.x = 280.0 * clampf(Game.hp / maxf(Game.max_hp, 1.0), 0.0, 1.0)
 	if player:
 		dash_bar.size.x = 180.0 * player.dash_ready_ratio()
 	hunger_bar.size.x = 180.0 * clampf(Game.hunger / Game.hunger_max, 0.0, 1.0)
 	var remain: float = maxf(0.0, hunt_limit - Game.hunt_time)
 	var minutes: int = int(remain) / 60
 	var seconds: int = int(remain) % 60
-	info.text = "Crimson Queen's Requiem\nCathedral Steps  %d:%02d\nHP %d / %d    Lv %d    XP %d/%d    Kills %d" % [
-		minutes, seconds, int(Game.hp), int(Game.max_hp), Game.level, Game.xp, Game.xp_to_level, Game.kills
+	var place := "Lantern Ward" if Game.district == "ward" else "Cathedral Steps"
+	var boss_line := ""
+	if crusader and is_instance_valid(crusader) and not crusader.dead:
+		boss_line = "\nElite crusader  %d / %d" % [int(crusader.hp), int(crusader.max_hp)]
+	info.text = "Crimson Queen's Requiem\n%s  %s  %d:%02d\nHP %d / %d    Lv %d    XP %d/%d    Kills %d%s" % [
+		place, Game.path_id.capitalize(), minutes, seconds, int(Game.hp), int(Game.max_hp), Game.level, Game.xp, Game.xp_to_level, Game.kills, boss_line
 	]
 	if intro_time > 0.0:
-		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q\nThe dash is short, and it does not make her safe."
+		hint.text = "The Crimson Queen leaves the last of her territory.\nThe city is lit for a hunt.\nMove: WASD / arrows    Dash: Space or Shift    Bite: F    Hunger: Q    Hold left mouse to aim\nThe dash is short, and it does not make her safe."
+	elif Game.boss_active:
+		hint.text = "Read the marked ground. Dash out before the blow lands. The dash does not make her safe."
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		hint.text = "Holding left mouse aims toward the cursor. Release to face movement again."
 	else:
-		hint.text = "Dash cooldown is on the bar. Standing in the pack still costs blood."
+		hint.text = "Standing still lets the pack close. Hold left mouse to aim. Dash cooldown is on the bar."
 
 
 func _fade_prompt() -> void:
 	if Game.hunt_complete or Game.dead:
 		if Input.is_action_just_pressed("ui_accept") or Input.is_key_pressed(KEY_ENTER):
-			get_tree().change_scene_to_file("res://scenes/title.tscn")
+			if Game.dead:
+				Game.last_lantern = "retry"
+				Game.dead = false
+				Game.hp = Game.max_hp
+			get_tree().change_scene_to_file("res://scenes/lantern.tscn")
 
 
 func _run_verify() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var failures: PackedStringArray = PackedStringArray()
+	Game.choose_path("fang")
 
-	# Movement
 	var start := player.global_position
 	Input.action_press("move_right")
 	for i in range(18):
@@ -348,7 +440,6 @@ func _run_verify() -> void:
 	else:
 		verify_log.append("movement ok dist=%.1f" % player.global_position.distance_to(start))
 
-	# Camera follow
 	for i in range(20):
 		await get_tree().process_frame
 	if camera.global_position.distance_to(player.global_position) > 90.0:
@@ -356,7 +447,6 @@ func _run_verify() -> void:
 	else:
 		verify_log.append("camera ok")
 
-	# Dash vulnerability
 	Game.hp = Game.max_hp
 	player.hurt_lock = 0.0
 	player.dashing = true
@@ -369,7 +459,6 @@ func _run_verify() -> void:
 		verify_log.append("dash still takes damage hp %.1f -> %.1f" % [hp_before, Game.hp])
 	player.dashing = false
 
-	# Melee + blood heal. Clear the pack so contact damage cannot hide the heal.
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(enemy):
 			enemy.queue_free()
@@ -397,7 +486,6 @@ func _run_verify() -> void:
 	else:
 		verify_log.append("blood heal ok hp %.1f -> %.1f" % [wounded, Game.hp])
 
-	# Horde
 	for i in range(14):
 		_spawn_enemy(400.0)
 	await get_tree().process_frame
@@ -406,14 +494,6 @@ func _run_verify() -> void:
 		failures.append("horde spawn failed count=%d" % horde)
 	else:
 		verify_log.append("horde ok count=%d" % horde)
-
-	if DisplayServer.get_name() != "headless":
-		var tex := get_viewport().get_texture()
-		if tex:
-			var img := tex.get_image()
-			if img:
-				DirAccess.make_dir_recursive_absolute("/tmp/cqr-verify")
-				img.save_png("/tmp/cqr-verify/hunt.png")
 
 	if failures.is_empty():
 		print("VERIFY_PASS")

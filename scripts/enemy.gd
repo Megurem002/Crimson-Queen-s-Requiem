@@ -14,6 +14,8 @@ var anim_time: float = 0.0
 var pose: String = "walk"
 var hit_flash: float = 0.0
 var attack_timer: float = 0.0
+var hit_stun: float = 0.0
+var knock: Vector2 = Vector2.ZERO
 
 @onready var sprite: Sprite2D = $Sprite
 
@@ -21,17 +23,17 @@ var attack_timer: float = 0.0
 func setup(enemy_kind: String) -> void:
 	kind = enemy_kind
 	if kind == "hound":
-		max_hp = 18.0
-		speed = 92.0
-		contact_damage = 7.0
-		contact_radius = 14.0
+		max_hp = 22.0
+		speed = 108.0
+		contact_damage = 12.0
+		contact_radius = 15.0
 		xp_value = 1
 		sheet = load("res://assets/sprites/hound.png")
 	else:
 		max_hp = 32.0
-		speed = 58.0
-		contact_damage = 10.0
-		contact_radius = 16.0
+		speed = 84.0
+		contact_damage = 15.0
+		contact_radius = 17.0
 		xp_value = 2
 		sheet = load("res://assets/sprites/hunter.png")
 	hp = max_hp
@@ -55,10 +57,18 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	anim_time += delta
-	hit_flash = max(0.0, hit_flash - delta)
-	attack_timer = max(0.0, attack_timer - delta)
+	hit_flash = maxf(0.0, hit_flash - delta)
+	attack_timer = maxf(0.0, attack_timer - delta)
+	hit_stun = maxf(0.0, hit_stun - delta)
 	var player := get_tree().get_first_node_in_group("player") as Node2D
 	if player == null:
+		return
+	if hit_stun > 0.0:
+		velocity = knock
+		move_and_slide()
+		_update_sprite()
+		sprite.modulate = Color(1, 0.45, 0.45) if hit_flash > 0.0 else Color.WHITE
+		z_index = int(global_position.y)
 		return
 	var to_player := player.global_position - global_position
 	if to_player.length() > 8.0:
@@ -72,7 +82,7 @@ func _physics_process(delta: float) -> void:
 		attack_timer = 0.2
 	move_and_slide()
 	_update_sprite()
-	sprite.modulate = Color(1, 0.6, 0.6) if hit_flash > 0.0 else Color.WHITE
+	sprite.modulate = Color(1, 0.45, 0.45) if hit_flash > 0.0 else Color.WHITE
 	z_index = int(global_position.y)
 
 
@@ -80,10 +90,18 @@ func take_hit(amount: float, melee: bool) -> float:
 	if dead:
 		return 0.0
 	hp -= amount
-	hit_flash = 0.12
+	hit_flash = 0.18
+	hit_stun = 0.12
 	pose = "hit"
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player:
+		var away := global_position - player.global_position
+		knock = away.normalized() * 90.0 if away.length() > 0.1 else Vector2.RIGHT * 90.0
+	DamageNumber.burst(get_parent(), global_position, amount, false)
 	if melee:
 		_spray_on_player()
+	elif amount >= 8.0:
+		_spawn_pool()
 	if hp <= 0.0:
 		_die()
 	return amount
@@ -96,10 +114,12 @@ func _die() -> void:
 	collision_mask = 0
 	_spawn_gem()
 	_spawn_pool()
+	if Game.path_id == "hex":
+		Game.heal(3.5)
 	pose = "death"
 	_update_sprite()
 	var tw := create_tween()
-	tw.tween_interval(0.28)
+	tw.tween_interval(0.22)
 	tw.tween_callback(queue_free)
 
 

@@ -30,6 +30,7 @@ func _process(delta: float) -> void:
 		if is_instance_valid(enemy) and enemy.global_position.distance_to(target.global_position) < 280.0:
 			nearby += 1
 	# Zoom out so a horde and at least one facade stay readable.
+	# Boss tells are sized to stay on screen at the default zoom.
 	desired_zoom = 1.0 if nearby < 10 else 0.5
 	var z := lerpf(zoom.x, desired_zoom, clampf(4.0 * delta, 0.0, 1.0))
 	# Keep integer-friendly steps.
