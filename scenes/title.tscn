@@ -1,0 +1,71 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/title.gd" id="1"]
+
+[node name="Title" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 0
+offset_right = 620.0
+offset_bottom = 720.0
+color = Color(0.03, 0.02, 0.04, 0.42)
+
+[node name="Menu" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 168.0
+offset_right = 560.0
+offset_bottom = 520.0
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.93, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 36
+text = "Crimson Queen's Requiem"
+
+[node name="Subtitle" type="Label" parent="Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.7, 0.66, 1)
+theme_override_font_sizes/font_size = 16
+text = "One night. The Crimson Queen needs blood.
+Cathedral Steps is lit for a hunt."
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+text = "Begin the hunt"
+
+[node name="Quit" type="Button" parent="Menu"]
+custom_minimum_size = Vector2(220, 36)
+layout_mode = 2
+text = "Leave"
+
+[node name="Controls" type="Label" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 600.0
+offset_right = 700.0
+offset_bottom = 700.0
+theme_override_colors/font_color = Color(0.82, 0.76, 0.7, 1)
+text = "WASD / arrows move    Space or Shift dash    F bite    Q spend Hunger
+Week 1: first hunt only. The dash does not grant safety."
