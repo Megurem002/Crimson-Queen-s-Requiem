@@ -1,0 +1,8 @@
+const {chromium,PAGE,OUT}=require('./paths.cjs');
+(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const pg=await b.newPage({viewport:{width:1280,height:720}});pg.on('pageerror',e=>console.log('ERR',e.message,(e.stack||'').split('\n')[1]));
+await pg.goto(PAGE);await pg.click('#bstart');await pg.click('#class-fang');await pg.waitForTimeout(400);await pg.screenshot({path:OUT+'/w0.png'});
+const at=async(x,y,t,n,pre)=>{await pg.evaluate(([x,y,t,pre])=>{CQ.god=true;const S=CQ.S,w=CQ.P2W(x,y);S.need=1e9;CQ.ELITES.length=0;S.sealed=true;S.p.x=w.x;S.p.z=w.z;S.t=t;if(pre)eval(pre)},[x,y,t,pre||'']);await pg.waitForTimeout(2600);await pg.screenshot({path:`${OUT}/w${n}.png`})};
+const M=await pg.evaluate(()=>({L:CQ.MAP.L,t:CQ.MAP.top,b:CQ.MAP.bot,m:CQ.MAP.mid,d:CQ.MAP.door[0]}));
+await at(-40,-430,20,1);await at(-260,-1290,150,2);await at(250,-2250,200,3);await at(20,-M.L+60,200,4);await at(900,M.t+60,330,5,'S.area=1;S.open1=true');await at(1900,M.m+70,400,6,'S.area=1');await at(3400,M.b-20,400,7,'S.area=1');await at(M.d-10,M.t+80,599.5,8,'S.area=1');
+await pg.evaluate(()=>{const w=CQ.P2W(CQ.MAP.door[0],CQ.MAP.top+10);CQ.S.p.x=w.x;CQ.S.p.z=w.z});await pg.waitForTimeout(3000);await pg.screenshot({path:OUT+'/w9.png'});await pg.waitForTimeout(3000);await pg.evaluate(()=>{const w=CQ.P2W(-60,6560);CQ.S.p.x=w.x;CQ.S.p.z=w.z});await pg.waitForTimeout(1500);await pg.screenshot({path:OUT+'/w10.png'});
+console.log(await pg.evaluate(()=>{let t=performance.now();for(let i=0;i<40;i++)CQ.draw(.016);return 'area '+CQ.S.area+' draw ms '+(performance.now()-t)/40}));await b.close()})().catch(e=>{console.log('STOP',e.message);process.exit(1)});
