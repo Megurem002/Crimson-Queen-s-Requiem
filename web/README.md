@@ -11,9 +11,8 @@ Plain HTML, CSS and JavaScript. No engine, no build step, no downloads: open `in
 | `js/scenery.js` | Large set pieces: city gate, graveyard fronts, cathedral inside and out |
 | `js/audio.js` | Every sound and the music, synthesised |
 | `js/ui.js` | Screens, HUD, controls |
-| `js/title.js` | Title screen: the picture, its lettering and candlelight |
-| `title.png` | Title art, 1024x576 |
-| `img/` | Class card pictures, 128x128 |
+| `js/title.js` | Title screen. The `ROOM` block at the top holds the background picture and every position that depends on it |
+| `img/` | Title screen layers (throne room 1024x576, queen on her throne) and class cards (128x128) |
 | `fonts/` | Pirata One, used for lettering (SIL Open Font License) |
 
 Cathedral Steps follows one route, The Ascent: city gate, main street, graveyard, then the boss inside the cathedral.
