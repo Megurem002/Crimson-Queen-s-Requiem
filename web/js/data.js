@@ -4,11 +4,11 @@ CQ.HUNTS = { full:{name:'Full hunt',secs:600,note:'Five minutes of street, five 
 // pool is the share of her full health one blood pool gives back; no pool ever gives more than CQ.POOL_MAX.
 CQ.POOL_MAX = .03;
 CQ.CLASSES = {
-  fang:{name:'Fang',weapon:'Parasol',hp:135,armor:.34,speed:158,leech:.07,pool:.01,rate:.6,dmg:20,
+  fang:{name:'Fang',art:'img/class-fang.png',weapon:'Parasol',hp:135,armor:.34,speed:158,leech:.07,pool:.01,rate:.6,dmg:20,
     blurb:'Fight inside the pack. Every hit feeds her.',facts:['Toughest','Heals on every hit','Shortest reach']},
-  hunt:{name:'Hunt',weapon:'Revolver',hp:100,armor:.1,speed:164,leech:0,pool:.015,rate:.3,dmg:18.5,
+  hunt:{name:'Hunt',art:'img/class-hunt.png',weapon:'Revolver',hp:100,armor:.1,speed:164,leech:0,pool:.015,rate:.3,dmg:18.5,
     blurb:'Shoot from the edge, then step in to drink.',facts:['Long reach','Heals from blood pools','Six shots, then reload']},
-  hex:{name:'Hex',weapon:'Blood hex',hp:82,armor:.04,speed:160,leech:0,pool:.02,rate:1.08,dmg:19,
+  hex:{name:'Hex',art:'img/class-hex.png',weapon:'Blood hex',hp:82,armor:.04,speed:160,leech:0,pool:.02,rate:1.08,dmg:19,
     blurb:'Burst whole packs. Nothing protects her but distance.',facts:['Hits groups','Heals from blood pools','Most fragile']}
 };
 // In-run upgrades change only how the chosen weapon works.

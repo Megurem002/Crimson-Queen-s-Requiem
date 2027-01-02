@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript. No engine, no build step, no downloads: open `in
 | `js/ui.js` | Screens, HUD, controls |
 | `js/title.js` | Title screen: the picture, its lettering and candlelight |
 | `title.png` | Title art, 1024x576 |
+| `img/` | Class card pictures, 128x128 |
 | `fonts/` | Pirata One, used for lettering (SIL Open Font License) |
 
 Cathedral Steps follows one route, The Ascent: city gate, main street, graveyard, then the boss inside the cathedral.
