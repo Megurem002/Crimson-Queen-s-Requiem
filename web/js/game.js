@@ -1,18 +1,18 @@
-// Rules and simulation. World is flat (x,z); the renderer squashes z by K for the isometric view.
+// Rules and simulation. World is flat (x,z); the renderer scales it by Z to pixels and squashes z by K for the isometric view.
 'use strict';
 {
-const K=CQ.K=.65, M=CQ.MAP, TAU=Math.PI*2, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), hyp=Math.hypot, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const T2W=CQ.T2W=(u,v)=>({x:(u-v)*32,z:(u+v)*16/K}), W2T=CQ.W2T=(x,z)=>{const a=x/32,b=z*K/16;return[(a+b)/2,(b-a)/2];};
-const SIZE={cathedral:8,house:3,tall:3,small:2};
+const K=CQ.K=.65, Z=CQ.Z=.6, M=CQ.MAP, TAU=Math.PI*2, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), hyp=Math.hypot, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const T2W=CQ.T2W=(u,v)=>({x:(u-v)*32/Z,z:(u+v)*16/K/Z}), W2T=CQ.W2T=(x,z)=>{const a=x*Z/32,b=z*K*Z/16;return[(a+b)/2,(b-a)/2];};
+const SIZE={cathedral:8,house:3,tall:2,small:2};
 const sfx=n=>CQ.audio.play(n);
 CQ.save={earned:0,tree:{},runs:0,hunt:'full',mute:false};
 try{ Object.assign(CQ.save,JSON.parse(localStorage.getItem('requiem')||'{}')); }catch(e){}
 CQ.store=()=>{ try{ localStorage.setItem('requiem',JSON.stringify(CQ.save)); }catch(e){} };
 CQ.free=()=>CQ.save.earned-Object.values(CQ.save.tree).reduce((a,b)=>a+b,0);
-CQ.solids={ b:M.buildings.map(([k,u,v])=>({k,u,v,h:SIZE[k]/2,...T2W(u,v)})), p:M.props.map(([k,u,v])=>({k,...T2W(u,v),r:{lamp:8,grave:12,cross:11,coffin:22,statue:20,banner:8,tree:14,post:11}[k]})) };
+CQ.solids={ b:M.buildings.map(([k,u,v])=>({k,u,v,h:SIZE[k]/2,...T2W(u,v)})), p:M.props.map(([k,u,v])=>({k,...T2W(u,v),r:{lamp:8,grave:12,cross:11,coffin:22,statue:20,banner:8,tree:14,post:11}[k]/Z*.85})) };
 let S=null; CQ.input={mx:0,mz:0,dash:false,hunger:false,aim:null};
 
-function collide(o,r){ let hit=false, [u,v]=W2T(o.x,o.z); const q=r/40, lo=1+q, hi=M.size-1-q;
+function collide(o,r){ let hit=false, [u,v]=W2T(o.x,o.z); const q=r*Z/40, lo=1+q, hi=M.size-1-q;
   for(const b of CQ.solids.b){ const du=u-b.u,dv=v-b.v,ex=b.h+q-Math.abs(du),ey=b.h+q-Math.abs(dv); if(ex>0&&ey>0){ hit=true; if(ex<ey) u+=ex*(du<0?-1:1); else v+=ey*(dv<0?-1:1); } }
   const u2=clamp(u,lo,hi),v2=clamp(v,lo,hi); if(u2!==u||v2!==v) hit=true;
   if(hit){ const w=T2W(u2,v2); o.x=w.x;o.z=w.z; }
@@ -63,7 +63,7 @@ function hunger(){ const p=S.p; if(p.hunger<60) return; p.hunger-=60; sfx('hunge
   else if(S.cls==='hunt') for(let w=0;w<2;w++) S.queue.push({t:w*.16,fn:()=>{ sfx('shot'); for(let i=0;i<14;i++) fire(i/14*TAU+w*.22,1.3); }});
   else boom(p.x,p.z,230,S.c.dmg*2.4,{fx:'nova',rich:true,push:220}); }
 
-function spawn(k,x,z){ const d=CQ.FOES[k], pr=Math.min(1,S.t/S.dur)*(S.hunt==='short'?.45:1); if(x===undefined){ for(let i=0;i<14;i++){ const a=rnd(TAU), r=rnd(430,560); x=S.p.x+Math.cos(a)*r; z=S.p.z+Math.sin(a)*r; if(open(x,z)) break; if(i===13) return null; } }
+function spawn(k,x,z){ const d=CQ.FOES[k], pr=Math.min(1,S.t/S.dur)*(S.hunt==='short'?.45:1); if(x===undefined){ for(let i=0;i<14;i++){ const a=rnd(TAU), r=rnd(520,640); x=S.p.x+Math.cos(a)*r; z=S.p.z+Math.sin(a)*r; if(open(x,z)) break; if(i===13) return null; } }
   const hp=d.hp*(k==='crusader'?(S.hunt==='short'?.45:1):1+pr*2.2); const f={k,d,x,z,hp,max:hp,speed:d.speed*rnd(.92,1.1),anim:rnd(9),flash:0,cd:rnd(1,2.4),side:rnd()<.5?-1:1,flip:false}; S.foes.push(f); return f; }
 function director(dt){ const pr=S.t/S.dur*(S.hunt==='short'?.55:1); if(S.boss){ S.spawn-=dt; if(S.spawn<=0&&S.foes.length<11){ S.spawn=1.7; spawn(rnd()<.5?'hunter':'hound'); } return; }
   if(S.t>=S.dur){ S.foes.forEach(f=>{ if(f.k!=='brute') f.flee=true; }); const b=T2W(...M.boss); S.boss=spawn('crusader',b.x,b.z); Object.assign(S.boss,{st:'walk',cd:2.2,i:0}); S.spawn=6; CQ.audio.boss(true); sfx('bell'); CQ.hint('The church has sent its champion. Read the marked ground and leave it.',6); return; }
@@ -89,7 +89,7 @@ function foeStep(dt){ const p=S.p, grid=new Map(), key=(x,z)=>(Math.floor(x/40)+
   for(const f of S.foes){ if(f.dead) continue; f.flash=Math.max(0,f.flash-dt); if(f.bleed>0){ f.bleed-=dt; f.bt=(f.bt||0)-dt; if(f.bt<=0){ f.bt=.5; strike(f,f.bd*.5,{quiet:true}); if(f.dead) continue; } }
     if(f.k==='crusader'){ bossThink(f,dt); if(f.st!=='rush') collide(f,30); }
     else { const dx=p.x-f.x,dz=p.z-f.z,d=hyp(dx,dz)||1; let vx=dx/d,vz=dz/d,s=f.speed; f.cd-=dt; f.atk=Math.max(0,(f.atk||0)-dt);
-      if(f.flee){ vx=-vx;vz=-vz;s=170; if(d>620){ f.dead=true; continue; } } else if(d>900){ const a=rnd(TAU),x=p.x+Math.cos(a)*500,z=p.z+Math.sin(a)*500; if(open(x,z)){ f.x=x;f.z=z; } }
+      if(f.flee){ vx=-vx;vz=-vz;s=170; if(d>680){ f.dead=true; continue; } } else if(d>900){ const a=rnd(TAU),x=p.x+Math.cos(a)*560,z=p.z+Math.sin(a)*560; if(open(x,z)){ f.x=x;f.z=z; } }
       if(f.k==='hound'&&!f.flee){ if(f.leap>0){ f.leap-=dt; vx=f.lx;vz=f.lz;s=330; f.atk=.1; } else if(f.crouch>0){ f.crouch-=dt; s=0; if(f.crouch<=0){ f.leap=.36; f.lx=dx/d;f.lz=dz/d; f.cd=rnd(2,3.4); } } else if(d<170&&f.cd<=0) f.crouch=.38; }
       if(f.k==='acolyte'&&!f.flee){ if(d<230){ vx=-vx;vz=-vz; s*=.7; } else if(d<300){ vx=-dz/d*f.side;vz=dx/d*f.side; s*=.5; } if(f.aim>0){ f.aim-=dt; s=0; f.atk=.1; if(f.aim<=0) S.arrows.push({x:f.x+dx/d*16,z:f.z+dz/d*16,vx:dx/d*215,vz:dz/d*215,a:Math.atan2(dz,dx),t:2.6,dmg:f.d.dmg}); } else if(d<380&&f.cd<=0){ f.aim=.55; f.cd=rnd(2.6,4); } }
       if(f.k==='brute'){ if(f.wind){ s=0; } else if(d<105&&f.cd<=0){ f.wind=1; s=0; tell({k:'ring',x:f.x+dx/d*34,z:f.z+dz/d*34,r:88,d:.95,dmg:f.d.dmg,src:f,end:()=>{ f.wind=2; f.cd=2.6; S.shake=6; sfx('slam'); S.queue.push({t:.5,fn:()=>f.wind=0}); }}); } }

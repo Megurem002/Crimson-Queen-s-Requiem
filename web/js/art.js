@@ -3,14 +3,14 @@
 const CQ = window.CQ = {};
 {
 const C = CQ.C = {
-  ink:'#0d0910', black:'#17111b', coal:'#241b29', soot:'#352a3a', ash:'#4c4050',
-  stoneD:'#3a3744', stone:'#55525f', stoneL:'#74717c', stoneH:'#98949a',
+  ink:'#0e0c0b', black:'#181513', coal:'#25211e', soot:'#36312c', ash:'#4d4641',
+  stoneD:'#413c37', stone:'#5d5650', stoneL:'#7c736c', stoneH:'#9b938d',
   wine:'#4a0f1f', red:'#7c1529', blood:'#b0182c', bright:'#e2344a',
   ivoryD:'#a8977f', ivory:'#d9cbb0', ivoryL:'#f4ead4',
   hairD:'#9f9078', hair:'#d2c5a5', hairL:'#f2e9cf',
-  skinD:'#b98d80', skin:'#e6c2b0', iron:'#7d8290', ironL:'#b9bfca', ironD:'#474b5a',
-  gold:'#c08a35', goldL:'#f3c766', flame:'#ffe9a6', brown:'#4b3226', brownL:'#76503a', brownD:'#2c1d1a',
-  blue:'#26324a', blueL:'#3f5272', moss:'#2b3530', mossL:'#3d4a3d', rust:'#5d2f2a', rustL:'#7d4236', rustD:'#3f2022'
+  skinD:'#b98d80', skin:'#e6c2b0', iron:'#8e837a', ironL:'#c4bdb7', ironD:'#564e47',
+  gold:'#b9803a', goldL:'#eebc62', flame:'#ffe9a6', brown:'#48352a', brownL:'#6f543f', brownD:'#2a1e19',
+  blue:'#3e3630', blueL:'#61564c', moss:'#332f2b', mossL:'#48423d', rust:'#4a2e27', rustL:'#65423a', rustD:'#33221f'
 };
 const pal = Object.values(C).map(h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)));
 const near = new Map();
@@ -21,21 +21,28 @@ function snap(r,g,b){
 }
 const mk = CQ.mk = (w,h) => { const c=document.createElement('canvas'); c.width=w; c.height=h; return c; };
 // Draw with fn, harden the edges, snap colours, add a one-pixel dark outline.
-const px = CQ.px = (w,h,fn,outline=true) => {
-  const cv=mk(w,h), c=cv.getContext('2d',{willReadFrequently:true}); fn(c);
+// scale draws a painter at a smaller native size; rim lights the top edge so dark figures stay readable in fog.
+const px = CQ.px = (w,h,fn,outline=true,scale=1,rim=0) => {
+  w=Math.ceil(w*scale); h=Math.ceil(h*scale);
+  const cv=mk(w,h), c=cv.getContext('2d',{willReadFrequently:true}); c.scale(scale,scale); fn(c);
   c.setTransform(1,0,0,1,0,0);
   const im=c.getImageData(0,0,w,h), d=im.data, a=new Uint8Array(w*h);
   for(let i=0;i<w*h;i++){ const j=i*4;
     if(d[j+3]>120){ const s=snap(d[j],d[j+1],d[j+2]); d[j]=s[0];d[j+1]=s[1];d[j+2]=s[2];d[j+3]=255;a[i]=1; } else d[j+3]=0; }
+  if(rim) for(let y=1;y<h;y++) for(let x=1;x<w-1;x++){ const i=y*w+x,j=i*4; if(!a[i]||(a[i-w]&&a[i+1])) continue; const t=a[i-w]?rim*.5:rim; d[j]+=(206-d[j])*t; d[j+1]+=(184-d[j+1])*t; d[j+2]+=(150-d[j+2])*t; }
   if(outline) for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*w+x; if(a[i]) continue;
-    if((x&&a[i-1])||(x<w-1&&a[i+1])||(y&&a[i-w])||(y<h-1&&a[i+w])){ const j=i*4; d[j]=13;d[j+1]=9;d[j+2]=16;d[j+3]=255; } }
+    if((x&&a[i-1])||(x<w-1&&a[i+1])||(y&&a[i-w])||(y<h-1&&a[i+w])){ const j=i*4; d[j]=12;d[j+1]=9;d[j+2]=8;d[j+3]=255; } }
   c.putImageData(im,0,0); return cv;
 };
 const tint = CQ.tint = (cv,col) => { const o=mk(cv.width,cv.height), c=o.getContext('2d'); c.drawImage(cv,0,0); c.globalCompositeOperation='source-in'; c.fillStyle=col; c.fillRect(0,0,o.width,o.height); return o; };
 const poly=(c,col,...p)=>{ c.fillStyle=col; c.beginPath(); for(let i=0;i<p.length;i+=2) c.lineTo(p[i],p[i+1]); c.closePath(); c.fill(); };
 const ell=(c,col,x,y,rx,ry,r=0)=>{ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,r,0,7); c.fill(); };
 const line=(c,col,w,...p)=>{ c.strokeStyle=col; c.lineWidth=w; c.lineCap='round'; c.lineJoin='round'; c.beginPath(); for(let i=0;i<p.length;i+=2) c.lineTo(p[i],p[i+1]); c.stroke(); };
-const rect=(c,col,x,y,w,h)=>{ c.fillStyle=col; c.fillRect(x,y,w,h); };
+// Small rectangles land on whole pixels, so eyes and buttons stay crisp at 64x64.
+const rect=(c,col,x,y,w,h)=>{ c.fillStyle=col; const m=c.getTransform(); if(m.b||m.c||m.a>=1){ c.fillRect(x,y,w,h); return; } const s=m.a, X=Math.round(x*s+m.e),Y=Math.round(y*m.d+m.f); c.save(); c.setTransform(1,0,0,1,0,0); c.fillRect(X,Y,Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*m.d))); c.restore(); };
+// The parts of a sprite that glow in the dark: eyes, lanterns, polished gold.
+const GLOW=[C.flame,C.goldL,C.bright].map(h=>parseInt(h.slice(1),16));
+const ember = CQ.ember = cv => { const o=mk(cv.width,cv.height),c=o.getContext('2d'); c.drawImage(cv,0,0); const im=c.getImageData(0,0,o.width,o.height),d=im.data; for(let i=0;i<d.length;i+=4) if(!GLOW.includes(d[i]<<16|d[i+1]<<8|d[i+2])) d[i+3]=0; c.putImageData(im,0,0); return o; };
 const rng = CQ.rng = s => () => { s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 
 // ---------- The Crimson Queen: 128x128, feet at y=118 ----------
@@ -92,7 +99,7 @@ function queen(c, dir, o){
     ell(c,C.hair,hx-(side?2:0),hy-1,13,13);
     c.fillStyle=C.skin; c.beginPath(); c.moveTo(hx-8+e,hy-5); c.lineTo(hx+8+e*.6,hy-5); c.lineTo(hx+8+e*.6,hy+4); c.quadraticCurveTo(hx+6+e*.5,hy+9,hx+1+e,hy+11); c.quadraticCurveTo(hx-6+e,hy+9,hx-8+e,hy+3); c.fill();
     poly(c,C.skinD,hx-8+e,hy+4,hx+1+e,hy+11,hx-1+e,hy+7);
-    for(const s of side?[1,6.4]:[-4.4,4.4]){ const x=Math.round(hx+s); if(shut) rect(c,C.ink,x-2,hy+3,4,1); else { rect(c,C.ink,x-2,hy,4,1); rect(c,C.ivoryL,x-2,hy+1,4,3); rect(c,C.bright,x-1,hy+1,2,3); rect(c,C.wine,x-1,hy+1,2,1); } }
+    for(const s of side?[1,6.4]:[-4.4,4.4]){ const x=Math.round(hx+s); if(shut) rect(c,C.ink,x-2,hy+3,4,1); else { rect(c,C.ink,x-1,hy-1,2,2); rect(c,C.bright,x-1,hy+1,2,3); } }
     rect(c,C.blood,hx-1+e,hy+7,3,1);
     // fringe and long locks
     c.fillStyle=C.hairL; c.beginPath(); c.moveTo(hx-12,hy+4); c.bezierCurveTo(hx-15,hy-17,hx+15,hy-17,hx+12,hy+3); c.lineTo(hx+9,hy-2); c.lineTo(hx+6,hy-1); c.lineTo(hx+3,hy-4); c.lineTo(hx,hy-1); c.lineTo(hx-4,hy-4); c.lineTo(hx-7,hy); c.closePath(); c.fill();
@@ -105,11 +112,11 @@ function queen(c, dir, o){
   rect(c,C.bright,hx-1,hy-15,3,3); rect(c,C.blood,hx-5,hy-13,2,2); rect(c,C.blood,hx+4,hy-13,2,2);
 }
 CQ.makeQueen = wpn => { const out={};
-  for(const d of['d','u','s']){ const P=(o)=>px(128,128,c=>queen(c,d,{wpn,...o}));
+  for(const d of['d','u','s']){ const P=(o)=>px(128,128,c=>queen(c,d,{wpn,...o}),true,.5,.12);
     out[d]={ idle:[0,1,2,3].map(i=>P({bob:i===1||i===2?-1:0,ph:i*1.57,step:.25,shut:false})),
       walk:[...Array(8)].map((_,i)=>P({ph:i/8*6.283,step:1,bob:-Math.abs(Math.sin(i/8*6.283))*2})),
       atk:[P({arm:1,ph:.6,step:1,lean:.08}),P({arm:.75,ph:1,step:.8})], dash:[P({ph:1.5,step:2,lean:.34,bob:3})], hit:[P({ph:4,step:1.3,lean:-.16,shut:true})] }; }
-  out.death=[...Array(5)].map((_,i)=>px(128,128,c=>{ c.translate(64,118); c.rotate(-i*.3); c.scale(1,1-i*.07); c.translate(-64,-118); queen(c,'s',{wpn,ph:2,step:1,shut:true}); }));
+  out.death=[...Array(5)].map((_,i)=>px(128,128,c=>{ c.translate(64,118); c.rotate(-i*.3); c.scale(1,1-i*.07); c.translate(-64,-118); queen(c,'s',{wpn,ph:2,step:1,shut:true}); },true,.5,.12));
   return out; };
 
 // ---------- Hunters of the steps ----------
@@ -120,7 +127,7 @@ function hunter(c,{ph=0,atk=0}){ const X=48,f=Math.sin(ph)*5,b=-Math.abs(Math.si
   poly(c,C.brown,X-7,45,X+7,45,X+8,62,X+9+f*.4,79,X+3,77,X+1,60,X-6,76,X-9,62); line(c,C.brownL,1.3,X+6,47,X+8,62,X+9,76);
   rect(c,C.ivoryD,X-2,45,5,11); rect(c,C.rust,X-10,61,21,4); rect(c,C.gold,X-1,61,4,4);
   poly(c,C.rust,X-9,41,X+8,40,X+11,48,X-12,49); line(c,C.rustL,1.5,X-8,43,X+8,43); poly(c,C.rust,X-9,45,X-20-f*.4,56,X-15,58,X-6,49);
-  ell(c,C.skinD,X+2,35,7,7.6); ell(c,C.skin,X+4,35,5.4,6.4); poly(c,C.brownD,X-5,38,X+9,38,X+7,44,X-3,44); rect(c,C.ink,X+4,34,2,2); rect(c,C.ink,X+8,34,1,2);
+  ell(c,C.skinD,X+2,35,7,7.6); ell(c,C.skin,X+4,35,5.4,6.4); poly(c,C.brownD,X-5,38,X+9,38,X+7,44,X-3,44); rect(c,C.flame,X+3,34,2,2); rect(c,C.flame,X+7,34,2,2);
   poly(c,C.ink,X-15,31,X+18,29,X+10,25,X+7,18,X-6,18,X-8,26); poly(c,C.soot,X-12,30,X+14,28.6,X+8,26,X+5,20,X-4,20,X-6,27); line(c,C.rustL,1.3,X-7,26,X+8,25);
   // lantern hand and blade hand
   line(c,C.brown,5,X-8,50,X-15,58,X-17,63); line(c,C.ironD,1,X-17,63,X-17,67); rect(c,C.gold,X-20,67,7,9); rect(c,C.flame,X-19,69,5,6);
@@ -182,11 +189,11 @@ function crusader(c,{ph=0,pose='idle',k=0}){ const X=104,s=Math.sin(ph)*7,b=-Mat
   c.translate(P[0],P[1]); c.rotate(P[2]); rect(c,C.brown,-18,-3,24,6); ell(c,C.goldL,-20,0,5,5); rect(c,C.gold,6,-15,6,30); poly(c,C.iron,12,-8,88,-7,102,0,88,7,12,8); poly(c,C.ironL,12,-8,88,-7,101,-1,12,-1); rect(c,C.ironD,14,-1.5,66,2); rect(c,C.blood,16,-4,5,7);
 }
 CQ.makeFoes = () => {
-  const set=(w,h,fn,n=6,atk=[1])=>{ const o={w,h,walk:[...Array(n)].map((_,i)=>px(w,h,c=>fn(c,{ph:i/n*6.283}))),atk:atk.map(a=>px(w,h,c=>fn(c,{atk:a})))}; o.walkF=o.walk.map(x=>tint(x,'#ffe9dc')); return o; };
-  const f={ hunter:{...set(104,96,hunter),ax:48,ay:91}, hound:{...set(100,68,hound),ax:46,ay:63}, acolyte:{...set(96,96,acolyte),ax:48,ay:91}, brute:{...set(152,132,brute,6,[1,2]),ax:72,ay:125} };
-  const CR=o=>px(272,256,c=>{ c.translate(0,34); crusader(c,o); }); const cr={ax:104,ay:240,walk:[...Array(6)].map((_,i)=>CR({ph:i/6*6.283}))};
+  const set=(w,h,fn,n=6,atk=[1])=>{ const o={w,h,walk:[...Array(n)].map((_,i)=>px(w,h,c=>fn(c,{ph:i/n*6.283}),true,.6,.42)),atk:atk.map(a=>px(w,h,c=>fn(c,{atk:a}),true,.6,.42))}; o.walkE=o.walk.map(ember); o.atkE=o.atk.map(ember); o.walkF=o.walk.map(x=>tint(x,'#ffe9dc')); return o; };
+  const f={ hunter:{...set(104,96,hunter),ax:29,ay:55}, hound:{...set(100,68,hound),ax:28,ay:38}, acolyte:{...set(96,96,acolyte),ax:29,ay:55}, brute:{...set(152,132,brute,6,[1,2]),ax:43,ay:75} };
+  const CR=o=>px(272,256,c=>{ c.translate(0,34); crusader(c,o); },true,.6,.3); const cr={ax:62,ay:144,walk:[...Array(6)].map((_,i)=>CR({ph:i/6*6.283}))};
   for(const p of['arc','arc2','charge','slam','slam2','hit']) cr[p]=[CR({pose:p})];
-  cr.walkF=cr.walk.map(x=>tint(x,'#ffe9dc')); f.crusader=cr; return f; };
+  for(const p of Object.keys(cr)) if(Array.isArray(cr[p])) cr[p+'E']=cr[p].map(ember); cr.walkF=cr.walk.map(x=>tint(x,'#ffe9dc')); f.crusader=cr; return f; };
 
 // ---------- Buildings. n = footprint in tiles, always square so depth sorting stays exact ----------
 const arch=(c,col,x,y,w,h)=>{ c.fillStyle=col; c.beginPath(); c.moveTo(x,y+h); c.lineTo(x,y+w*.7); c.quadraticCurveTo(x+w*.1,y+w*.2,x+w/2,y); c.quadraticCurveTo(x+w*.9,y+w*.2,x+w,y+w*.7); c.lineTo(x+w,y+h); c.fill(); };
@@ -205,14 +212,15 @@ function building(n,h,rh,seed,o={}){ const W=32*n,H=16*n,ov=7,top=o.top||0,w=2*W
     if(o.spire){ const A=[0,-h-rh]; roofQuad(c,[-W-ov,-h],[0,H-h+ov/2],[.1,-h-rh],[-.1,-h-rh],rf[1],C.rustL,rf[2],R); roofQuad(c,[0,H-h+ov/2],[W+ov,-h],[.1,-h-rh],[-.1,-h-rh],rf[0],rf[1],rf[2],R); line(c,C.ironL,2,A[0],A[1]+4,A[0],A[1]-14); line(c,C.ironL,2,A[0]-5,A[1]-8,A[0]+5,A[1]-8);
       for(const q of[[-W,0],[W,0],[0,H]]){ poly(c,C.stoneL,q[0]-5,q[1]-h+4,q[0],q[1]-h-24,q[0]+5,q[1]-h+4); } }
     else { const B=[W/2,H/2-h-rh],A=[-W/2,-H/2-h-rh]; poly(c,pal2[1],0,H-h,W,-h,...B); o.gable&&o.gable(c,B,W,H,h,rh); line(c,C.ink,3,0,H-h,...B,W,-h); line(c,C.brownL,1.5,0,H-h-1,B[0],B[1]-1,W,-h-1);
-      roofQuad(c,[-W-ov,-h+ov*.4],[0-ov*.2,H-h+ov*.9],[B[0],B[1]],[A[0]-ov,A[1]-ov/2],rf[1],o.roofHi||C.rustL,rf[2],R); line(c,C.ash,3,A[0]-ov,A[1]-ov/2,...B); if(!o.nave){ rect(c,C.stoneD,-W*.28,-h-rh*.9,13,26); rect(c,C.stone,-W*.28,-h-rh*.9,5,26); rect(c,C.stoneL,-W*.28-2,-h-rh*.9-3,17,4); } }
+      roofQuad(c,[-W-ov,-h+ov*.4],[0-ov*.2,H-h+ov*.9],[B[0],B[1]],[A[0]-ov,A[1]-ov/2],rf[1],o.roofHi||C.rustL,rf[2],R); line(c,C.ash,3,A[0]-ov,A[1]-ov/2,...B); for(const q of[A,B]){ poly(c,C.stoneD,q[0]-4,q[1]+4,q[0],q[1]-20,q[0]+4,q[1]+4); line(c,C.ironL,1.3,q[0],q[1]-18,q[0],q[1]-28); } for(let i=1;i<6;i++){ const t=i/6,x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t; line(c,C.ironD,1.5,x,y,x,y-6); } if(!o.nave){ rect(c,C.stoneD,-W*.28,-h-rh*.9,13,26); rect(c,C.stone,-W*.28,-h-rh*.9,5,26); rect(c,C.stoneL,-W*.28-2,-h-rh*.9-3,17,4); } }
     o.extra&&o.extra(c,W,H,h,rh); });
   return {img:cv,ax:cx,ay:cy,n,W,H,h:h+rh}; }
 const timber=(c,L,h)=>{ for(const x of[0,L*.33,L*.66,L-5]) rect(c,C.brownD,x,-h,5,h); rect(c,C.brownD,0,-h*.52,L,5); rect(c,C.brownD,0,-h,L,5); };
 CQ.makeBuildings = () => { const B={}, door=(c,x,w,h,col=C.brown)=>{ arch(c,C.stoneL,x-3,-h-4,w+6,h+4); arch(c,col,x,-h,w,h); for(let i=1;i<4;i++) rect(c,C.ink,x+w*i/4,-h+6,1,h-6); rect(c,C.iron,x,-h*.6,w*.7,2); rect(c,C.iron,x,-h*.25,w*.7,2); ell(c,C.goldL,x+w*.8,-h*.42,1.6,1.6); };
-  B.house=building(3,92,76,11,{pal:[C.ash,C.soot],left:(c,L,h)=>{ timber(c,L,h); win(c,12,-h+12,14,24,1); win(c,62,-h+12,14,24,0); win(c,68,-36,14,22,1); door(c,26,20,36,C.wine); },right:(c,L,h)=>{ timber(c,L,h); win(c,14,-h+14,14,24,0); win(c,62,-h+14,14,24,1); win(c,38,-36,16,22,1); },gable:(c,B)=>{ c.save(); c.transform(1,-.5,0,1,B[0]-7,B[1]+28); win(c,0,0,13,22,1); c.restore(); }});
-  B.tall=building(3,136,92,23,{roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ for(const y of[14,60]) for(const x of[10,40,70]) win(c,x,-h+y,14,28,(x+y)%3===0); door(c,36,22,38); },right:(c,L,h)=>{ for(const y of[14,60]) for(const x of[14,62]) win(c,x,-h+y,15,28,y<20&&x<20); },gable:(c,B)=>{ c.save(); c.transform(1,-.5,0,1,B[0]-8,B[1]+34); win(c,0,0,15,28,0); c.restore(); }});
-  B.small=building(2,66,58,37,{roof:[C.rustD,C.brown,C.brownD],roofHi:C.brownL,left:(c,L,h)=>{ timber(c,L,h); door(c,10,17,34); win(c,40,-44,13,22,1); },right:(c,L,h)=>{ timber(c,L,h); win(c,24,-44,14,22,0); }});
+  const gwin=(c,B,w,h,lit)=>{ c.save(); c.transform(1,-.5,0,1,B[0]-w/2,B[1]+26); win(c,0,0,w,h,lit); c.restore(); };
+  B.house=building(3,98,64,11,{pal:[C.ash,C.soot],left:(c,L,h)=>{ timber(c,L,h); win(c,10,-h+10,14,26,1); win(c,40,-h+10,14,26,0); win(c,70,-h+10,14,26,0); win(c,66,-38,16,26,1); door(c,18,26,48,C.wine); },right:(c,L,h)=>{ timber(c,L,h); win(c,13,-h+12,14,26,0); win(c,43,-h+12,14,26,1); win(c,73,-h+12,14,26,0); win(c,28,-40,18,28,0); win(c,62,-40,18,28,1); },gable:(c,B)=>gwin(c,B,13,22,1)});
+  B.tall=building(2,136,62,23,{roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ for(const y of[12,48]) for(const x of[10,38]) win(c,x,-h+y,14,26,x<20&&y<20); rect(c,C.stoneL,0,-h+42,L,3); rect(c,C.stoneL,0,-h+80,L,3); door(c,20,24,48); },right:(c,L,h)=>{ for(const y of[12,48,92]) for(const x of[10,38]) win(c,x,-h+y,14,26,x>20&&y===48); rect(c,C.stone,0,-h+42,L,3); rect(c,C.stone,0,-h+80,L,3); },gable:(c,B)=>gwin(c,B,12,20,0)});
+  B.small=building(2,76,56,37,{roof:[C.rustD,C.brown,C.brownD],roofHi:C.brownL,left:(c,L,h)=>{ timber(c,L,h); door(c,8,24,48); win(c,42,-46,14,26,1); },right:(c,L,h)=>{ timber(c,L,h); win(c,14,-48,14,28,0); win(c,40,-48,14,28,0); },gable:(c,B)=>gwin(c,B,10,17,1)});
   const tower=building(2,206,112,51,{spire:1,roof:[C.coal,C.blue,C.ink],left:(c,L,h)=>{ for(const y of[16,84]) win(c,20,-h+y,24,48,y<20); rect(c,C.stoneL,0,-h+2,L,4); rect(c,C.stoneL,0,-h+74,L,4); rect(c,C.stoneL,0,-62,L,4); rect(c,C.stoneL,0,-h,7,h); },right:(c,L,h)=>{ for(const y of[16,84]) win(c,20,-h+y,24,48,y>20); rect(c,C.stone,0,-h+2,L,4); rect(c,C.stone,0,-h+74,L,4); rect(c,C.stone,0,-62,L,4); rect(c,C.stone,L-7,-h,7,h); }});
   const nave=building(7,150,128,77,{nave:1,roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ for(let i=0;i<5;i++){ win(c,20+i*41,-h+24,22,86,i%3!==1); rect(c,C.stoneL,8+i*41-5,-h*.86,8,h*.86); poly(c,C.stoneH,8+i*41-6,-h*.86,8+i*41-1,-h*.86-18,8+i*41+4,-h*.86); } },right:(c,L,h)=>{ arch(c,C.stoneH,78,-98,68,98); arch(c,C.stoneD,84,-90,56,90); arch(c,C.stoneL,90,-82,44,82); arch(c,C.wine,95,-74,34,74); rect(c,C.ink,111,-70,2,70); for(let i=0;i<4;i++) rect(c,C.iron,95,-60+i*15,34,2); for(const x of[72,146]) rect(c,C.stoneL,x,-h,6,h); },
     gable:(c,B,W,H,h)=>{ c.save(); c.transform(1,-.5,0,1,B[0],B[1]+104); ell(c,C.stoneL,0,0,37,37); ell(c,C.ink,0,0,32,32); for(let i=0;i<12;i++){ const a=i*.5236; ell(c,i%2?C.blood:C.goldL,Math.cos(a)*22,Math.sin(a)*22,5.5,5.5); ell(c,i%2?C.gold:C.red,Math.cos(a+.26)*12,Math.sin(a+.26)*12,3.4,3.4); } ell(c,C.flame,0,0,6,6); c.restore(); }});
@@ -222,7 +230,7 @@ CQ.makeBuildings = () => { const B={}, door=(c,x,w,h,col=C.brown)=>{ arch(c,C.st
   return B; };
 
 // ---------- Props ----------
-CQ.makeProps = () => { const P={}, add=(k,w,h,ax,ay,fn,r=9)=>P[k]={img:px(w,h,fn),ax,ay,r};
+CQ.makeProps = () => { const P={}, small={grave:.75,cross:.8,coffin:.75,banner:.72,post:.75}, add=(k,w,h,ax,ay,fn,r=9)=>{ const s=small[k]||1; P[k]={img:px(w,h,fn,true,s),ax:Math.round(ax*s),ay:Math.round(ay*s),r}; };
   add('lamp',40,104,20,98,c=>{ rect(c,C.ironD,18,28,4,70); rect(c,C.iron,18,28,1.5,70); poly(c,C.ironD,11,100,14,92,26,92,29,100); line(c,C.ironD,2,20,40,10,34); line(c,C.ironD,2,20,40,30,34); poly(c,C.ironD,9,13,20,2,31,13); poly(c,C.goldL,11,13,29,13,26,30,14,30); poly(c,C.flame,16,16,24,16,23,28,17,28); rect(c,C.ironD,19,12,1.5,18); rect(c,C.ironD,12,29,16,3); });
   add('grave',34,48,17,42,c=>{ arch(c,C.stoneD,5,6,24,37); arch(c,C.stoneL,5,6,19,37); rect(c,C.stoneD,13,15,3,16); rect(c,C.stoneD,9,19,11,3); ell(c,C.moss,10,42,7,3); });
   add('cross',40,70,20,64,c=>{ rect(c,C.stoneD,8,54,24,10); rect(c,C.stoneL,8,54,18,4); rect(c,C.stone,16,8,8,48); rect(c,C.stone,6,18,28,8); rect(c,C.stoneH,16,8,3,46); rect(c,C.stoneH,6,18,28,2); });
@@ -233,9 +241,9 @@ CQ.makeProps = () => { const P={}, add=(k,w,h,ax,ay,fn,r=9)=>P[k]={img:px(w,h,fn
   add('tree',120,150,58,142,c=>{ const b=(x,y,a,l,w)=>{ const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l; line(c,w>4?C.brownD:C.black,w,x,y,X,Y); if(w>4) line(c,C.brown,w*.3,x-w*.2,y,X-w*.2,Y); if(w>1.4){ b(X,Y,a-.48,l*.76,w*.62); b(X,Y,a+.42,l*.7,w*.6);} }; b(58,142,-1.62,44,13); poly(c,C.brownD,46,144,54,118,64,118,74,144); },10);
   add('post',46,70,22,64,c=>{ rect(c,C.brown,20,14,5,50); poly(c,C.brownL,4,18,42,14,42,42,4,45); rect(c,C.ivory,10,21,17,19); rect(c,C.blood,13,24,10,2); for(let i=0;i<3;i++) rect(c,C.ash,13,29+i*3,11,1); });
   return P; };
-CQ.fx = { pool:px(44,22,c=>{ ell(c,C.wine,22,11,21,9); ell(c,C.blood,21,11,16,6.6); ell(c,C.bright,16,8.6,5,1.8); },false),
-  gem:px(13,17,c=>{ poly(c,C.red,6.5,1,12,8,6.5,16,1,8); poly(c,C.bright,6.5,2,10,8,6.5,9); rect(c,C.ivoryL,5,5,2,2); }),
-  gemB:px(19,25,c=>{ poly(c,C.gold,9.5,1,18,12,9.5,24,1,12); poly(c,C.goldL,9.5,2,15,12,9.5,14); rect(c,C.flame,7,7,3,3); }),
-  bolt:px(26,9,c=>{ line(c,C.brownL,2,3,4.5,20,4.5); poly(c,C.ironL,17,1,25,4.5,17,8); poly(c,C.ivory,1,1,7,4.5,1,8); }),
-  shot:px(18,8,c=>{ ell(c,C.gold,9,4,8,3); ell(c,C.flame,12,4,4,2); }), hex:px(24,24,c=>{ ell(c,C.wine,12,12,11,11); ell(c,C.blood,12,12,8,8); ell(c,C.bright,10,10,5,5); ell(c,C.ivoryL,9,9,2,2); }) };
+CQ.fx = { pool:px(44,22,c=>{ ell(c,C.wine,22,11,21,9); ell(c,C.blood,21,11,16,6.6); ell(c,C.bright,16,8.6,5,1.8); },false,.7),
+  gem:px(13,17,c=>{ poly(c,C.red,6.5,1,12,8,6.5,16,1,8); poly(c,C.bright,6.5,2,10,8,6.5,9); rect(c,C.ivoryL,5,5,2,2); },true,.7),
+  gemB:px(19,25,c=>{ poly(c,C.gold,9.5,1,18,12,9.5,24,1,12); poly(c,C.goldL,9.5,2,15,12,9.5,14); rect(c,C.flame,7,7,3,3); },true,.7),
+  bolt:px(26,9,c=>{ line(c,C.brownL,2,3,4.5,20,4.5); poly(c,C.ironL,17,1,25,4.5,17,8); poly(c,C.ivory,1,1,7,4.5,1,8); },true,.7),
+  shot:px(18,8,c=>{ ell(c,C.gold,9,4,8,3); ell(c,C.flame,12,4,4,2); },true,.7), hex:px(24,24,c=>{ ell(c,C.wine,12,12,11,11); ell(c,C.blood,12,12,8,8); ell(c,C.bright,10,10,5,5); ell(c,C.ivoryL,9,9,2,2); },true,.7) };
 }
