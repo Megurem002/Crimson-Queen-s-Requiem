@@ -76,21 +76,23 @@ const aimOf=p=>Math.atan2(Math.sin(p.face)*K,Math.cos(p.face));
 // What to show for her this frame: picture, the pixel that stands on the ground, her hand, and which way she faces.
 function pose(S){ const p=S.p, Q=A.Q[S.cls], dying=S.mode==='dying';
   if(painted()){ const w0=p.swing; if(w0&&SHEET.fang&&S.cls==='fang'&&p.dash<=0&&!dying){ const row=rowOf(w0.a); let f=ENDS.findIndex(e=>w0.t<e); if(f<0) f=5; return {i:SHEET.fang[row][f],ax:64,ay:92,row,f,hit:p.hit>.1,painted:true}; }
-    const row=rowOf(p.face), still=!p.moving&&p.dash<=0, f=p.dash>0?0:still?2:Math.floor(p.anim)%8, h=HAND[row], w=.5+.5*Math.cos(f*Math.PI/4);
+    const still=!p.moving&&p.dash<=0, row=still&&!dying&&p.rest>1.5?7:rowOf(p.face), f=p.dash>0?0:still?2:Math.floor(p.anim)%8, h=HAND[row], w=.5+.5*Math.cos(f*Math.PI/4);
     if(still&&row===7&&!dying) return {i:SHEET.idle[0][Math.floor(time*8)%8],ay:60,hand:[24,45],fl:1,up:false,row,f,hit:p.hit>.1,painted:true};
     return {i:SHEET.walk[row][f],ay:60,hand:[h[2]+(h[0]-h[2])*w,h[3]+(h[1]-h[3])*w],fl:row>0&&row<4?-1:1,up:row===4,row,f,hit:p.hit>.1,fall:dying?Math.min(1,(1.9-S.end)*1.6):0,painted:true}; }
   const d=Q[p.dir]; let i; if(dying) i=Q.death[Math.min(4,Math.floor((1.9-S.end)*6))]; else if(p.dash>0) i=d.dash[0]; else if(p.hit>.1) i=d.hit[0]; else if(p.atk>0) i=d.atk[p.atk>.09?0:1]; else i=p.moving?d.walk[Math.floor(p.anim)%8]:d.idle[Math.floor(p.anim)%4];
   const fl=p.flip?-1:1; return {i,ay:59,flip:p.flip,fl,up:p.dir==='u',hand:i.hand&&[32+(i.hand[0]-32)*fl,i.hand[1]]}; }
 function drawQueen(o,x,y){ if(!o.painted){ g.save(); g.translate(x,y); if(o.flip) g.scale(-1,1); g.drawImage(o.i,-32,-o.ay); g.restore(); return; }
   const ax=o.ax||32; g.save(); g.translate(x,y); if(o.fall){ g.rotate(-o.fall*1.4*o.fl); g.scale(1,1-o.fall*.2); } g.drawImage(o.i,-ax,-o.ay); if(o.hit){ g.globalAlpha=.45; g.drawImage(red(o.i),-ax,-o.ay); } g.restore(); }
-// Draws the class weapon in her hand, or reaching out from her hip while she strikes. Called once behind her and once in front; each weapon uses only one.
-function weapon(S,o,x,y,front){ const p=S.p; if(!o.hand) return; const fl=o.fl, striking=p.atk>0&&p.dash<=0&&p.hit<=.1, face=aimOf(p); let hx=x+o.hand[0]-32, hy=y+o.hand[1]-o.ay, a=fl>0?1.25:Math.PI-1.25, back=o.up, im;
+// Draws the class weapon reaching out from her hip while she attacks. It stays out between quick shots and is hidden HIDE seconds after the last one.
+// Called once behind her and once in front; each weapon uses only one.
+const HIDE=.4;
+function weapon(S,o,x,y,front){ const p=S.p; if(!o.hand||p.out>HIDE||p.dash>0) return; const fl=o.fl, striking=p.hit<=.1, face=aimOf(p); let hx=x+o.hand[0]-32, hy=y+o.hand[1]-o.ay, a=fl>0?1.25:Math.PI-1.25, back=o.up, im;
   const hip=()=>{ if(o.painted){ hx=x+Math.cos(face)*5; hy=y-20+Math.sin(face)*3; } };
   if(S.cls==='hex'){ let q=0; if(striking){ hip(); q=p.atk*40+(o.painted?7:0); back=Math.sin(face)<-.45; } if(back===front) return; im=A.W.orb[(time*6|0)%4]; g.drawImage(im,Math.round(hx+Math.cos(face)*q+fl*2-10),Math.round(hy+Math.sin(face)*q-16+Math.sin(time*3)*1.2)); return; }
   if(S.cls==='fang'){ let f=null; for(const q of S.fx) if(q.k==='sweep') f=q; if(f){ hip(); const w=swing(f), tx=x+Math.cos(w.a)*w.r*Z, ty=y-16+Math.sin(w.a)*w.r*KZ; a=Math.atan2(ty-hy,tx-hx); hx=tx-Math.cos(a)*TIP; hy=ty-Math.sin(a)*TIP; back=Math.sin(w.a)<-.35; } im=A.W.at('parasol',a); }
-  else { if(striking){ hip(); a=face-fl*Math.max(0,p.atk-.1)*3.2; const q=6-p.atk*14; hx+=Math.cos(face)*q; hy+=Math.sin(face)*q+1; back=Math.sin(face)<-.45; } im=A.W.at('revolver',a); }
+  else { if(striking){ hip(); a=face-fl*Math.max(0,p.atk-.1)*3.2; const q=9-p.atk*14; hx+=Math.cos(face)*q; hy+=Math.sin(face)*q+1; back=Math.sin(face)<-.45; } im=A.W.at('revolver',a); }
   if(back===front) return; g.drawImage(im,Math.round(hx)-40,Math.round(hy)-40);
-  if(S.cls==='hunt'&&striking&&p.atk>.14){ const up=Math.cos(a)<-.01?-1:1, mx=hx+Math.cos(a)*27+Math.sin(a)*5*up, my=hy+Math.sin(a)*27-Math.cos(a)*5*up; g.fillStyle=C.goldL; g.fillRect(mx-3|0,my-3|0,6,6); g.fillStyle=C.flame; g.fillRect(mx-1|0,my-5|0,3,10); g.fillRect(mx-5|0,my-1|0,10,3); } }
+  if(S.cls==='hunt'&&striking&&p.atk>.14){ const up=Math.cos(a)<-.01?-1:1, mx=hx+Math.cos(a)*10+Math.sin(a)*2*up, my=hy+Math.sin(a)*10-Math.cos(a)*2*up; g.fillStyle=C.goldL; g.fillRect(mx-2|0,my-2|0,4,4); g.fillStyle=C.flame; g.fillRect(mx-1|0,my-3|0,2,6); g.fillRect(mx-3|0,my-1|0,6,2); } }
 CQ.draw=dt=>{ const S=CQ.S; if(!S) return; time+=dt; const p=S.p, sh=calm||!CQ.save.shake?0:S.shake, px=p.x*Z, py=p.z*KZ; let tx,ty; // she is followed until a wall of buildings fills about a quarter of the screen
   const in2=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
   if(S.area===1){ tx=in2(px,-430+W/2,M.XL+90-W/2); ty=Math.max(Math.min(py-34,M.top-116+H/2),py+16-H/2); if(py-34>M.top-116+H/2) ty=py-34; }

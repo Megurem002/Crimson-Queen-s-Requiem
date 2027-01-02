@@ -29,7 +29,7 @@ const open=(x,z,r=20)=>{ const o={x,z}; return !collide(o,r); };
 CQ.newRun=(cls,hunt)=>{ CQ.makeMap(hunt); buildSolids(); const c=CQ.CLASSES[cls], t=CQ.save.tree, g=k=>t[k]||0, st=P2W(...M.start), hp=c.hp+14*g('vigor');
   S=CQ.S={cls,c,hunt,dur:CQ.HUNTS[hunt].secs,t:0,mode:'play',area:0,sealed:false,open1:false,open2:false,trans:0,clock:0,exit:null,ups:{},level:1,xp:0,need:7,pend:0,kills:0,healed:0,dealt:0,taken:0,shake:0,stop:0,flash:0,spawn:0,elite:0,boss:null,
     crit:.05+.06*g('crit'),critX:1.6+.3*g('critdmg'),haste:.93**g('haste'),heal:1+.2*g('leech'),poolT:2.5+.7*g('clot'),
-    p:{x:st.x,z:st.z,hp,max:hp,speed:c.speed*(1+.05*g('stride')),face:-1.57,dir:'u',flip:false,cd:.6,ammo:6,reload:0,dash:0,dashCd:0,dx:0,dz:0,lock:0,look:0,hit:0,atk:0,anim:0,moving:false,hunger:0,low:0},
+    p:{x:st.x,z:st.z,hp,max:hp,speed:c.speed*(1+.05*g('stride')),face:-1.57,dir:'u',flip:false,cd:.6,ammo:6,reload:0,dash:0,dashCd:0,dx:0,dz:0,lock:0,look:0,hit:0,atk:0,out:9,rest:0,anim:0,moving:false,hunger:0,low:0},
     foes:[],shots:[],arrows:[],pools:[],gems:[],zones:[],tells:[],nums:[],parts:[],fx:[],dead:[],queue:[],stains:[]};
   if(hunt==='short') S.pend=2;
   return S; };
@@ -59,14 +59,16 @@ function sweep(a,dmg){ const p=S.p; p.swing={a,t:WIND}; const R=reach(), h=.95+.
   if(got){ heal(Math.min(got*S.c.leech,4),got*S.c.leech>2); if(S.p.hp<S.p.max) spray(p.x,p.z,3,'#e2344a',54); } }
 function hexBurst(x,z,dmg,left,seen){ const r=66*(1+.22*up('wide')); S.fx.push({k:'hex',x,z,r,t:0,d:.36}); sfx('boom'); for(const f of S.foes) if(!f.dead&&hyp(f.x-x,f.z-z)<r+f.d.r){ strike(f,dmg,{push:60,px:x,pz:z,rich:true}); seen.push(f); }
   if(up('linger')) S.zones.push({x,z,r:r*.8,t:2.4,dmg:5+4*up('linger'),tick:0}); if(left>0){ const n=nearest(x,z,210,seen); if(n) S.queue.push({t:.11,fn:()=>{ S.fx.push({k:'link',x,z,x2:n.x,z2:n.z,t:0,d:.2}); hexBurst(n.x,n.z,dmg*.75,left-1,seen); }}); } }
-function attack(dt){ const p=S.p,c=S.c,aim=CQ.input.aim; p.cd-=dt; p.atk=Math.max(0,p.atk-dt);
+// How near an enemy must be before she attacks by herself. It must also be on screen. Holding the mouse button ignores both.
+const NEAR={hunt:280,hex:270}, far=f=>{ const c=CQ.cam, v=CQ.view; return !!(c&&v&&c.y<1e5)&&(Math.abs(f.x*Z-c.x)>v.hw-4||Math.abs(f.z*KZ-c.y)>v.hh-4); };
+function attack(dt){ const p=S.p,c=S.c,aim=CQ.input.aim; p.cd-=dt; p.atk=Math.max(0,p.atk-dt); p.out+=dt; p.rest=p.moving||p.dash>0?0:p.rest+dt;
   if(S.cls==='hunt'&&p.reload>0){ p.reload-=dt; if(p.reload<=0){ p.ammo=6; sfx('reload'); } return; }
-  if(p.cd>0) return; const rng={fang:reach()+6,hunt:350,hex:320}[S.cls]; let tx,tz,f=null;
-  if(aim){ tx=aim.x;tz=aim.z; } else { f=nearest(p.x,p.z,rng); if(!f) return; tx=f.x;tz=f.z; }
-  const a=Math.atan2(tz-p.z,tx-p.x); p.face=a; p.atk=.2; p.look=.45; const q=S.haste;
+  if(p.cd>0) return; const rng=NEAR[S.cls]||reach()+6, away=aim?[]:S.foes.filter(far); let tx,tz,f=null;
+  if(aim){ tx=aim.x;tz=aim.z; } else { f=nearest(p.x,p.z,rng,away); if(!f) return; tx=f.x;tz=f.z; }
+  const a=Math.atan2(tz-p.z,tx-p.x); p.face=a; p.atk=.2; p.look=.45; p.out=p.rest=0; const q=S.haste;
   if(S.cls==='fang'){ p.cd=c.rate*q*.82**up('quick'); p.swing={a,t:0}; S.queue.push({t:WIND,fn:()=>sweep(a,c.dmg)}); for(let i=1;i<=up('multi');i++) S.queue.push({t:WIND+.13*i,fn:()=>sweep(a+(i===1?Math.PI:Math.PI/2),c.dmg*.75)}); }
   else if(S.cls==='hunt'){ p.cd=c.rate*q*.8**up('quick'); p.ammo--; if(p.ammo<=0) p.reload=1.35*q*.7**up('reload'); const n=1+up('multi'); sfx('shot'); for(let i=0;i<n;i++) fire(a+(i-(n-1)/2)*.13); }
-  else { p.cd=c.rate*q*.82**up('quick'); sfx('cast'); const used=[]; for(let i=0;i<=up('twin');i++){ let x=tx,z=tz; if(i){ const g=nearest(p.x,p.z,rng,used.concat(f||[])); if(!g) break; used.push(g); x=g.x;z=g.z; } const d=Math.min(hyp(x-p.x,z-p.z),330)||1, b=Math.atan2(z-p.z,x-p.x); S.shots.push({k:'hex',x:p.x+Math.cos(b)*14,z:p.z+Math.sin(b)*14,vx:Math.cos(b)*400,vz:Math.sin(b)*400,t:Math.max(.05,d/400),r:12}); } } }
+  else { p.cd=c.rate*q*.82**up('quick'); sfx('cast'); const used=[]; for(let i=0;i<=up('twin');i++){ let x=tx,z=tz; if(i){ const g=nearest(p.x,p.z,rng,away.concat(used,f||[])); if(!g) break; used.push(g); x=g.x;z=g.z; } const d=Math.min(hyp(x-p.x,z-p.z),330)||1, b=Math.atan2(z-p.z,x-p.x); S.shots.push({k:'hex',x:p.x+Math.cos(b)*14,z:p.z+Math.sin(b)*14,vx:Math.cos(b)*400,vz:Math.sin(b)*400,t:Math.max(.05,d/400),r:12}); } } }
 function fire(a,m=1){ const p=S.p; S.shots.push({k:'shot',x:p.x+Math.cos(a)*18,z:p.z+Math.sin(a)*18,vx:Math.cos(a)*620,vz:Math.sin(a)*620,a,t:.62,r:7+3*up('big'),dmg:S.c.dmg*m,pierce:up('pierce'),ric:up('ricochet'),seen:[]}); }
 function hunger(){ const p=S.p; if(p.hunger<60) return; p.hunger-=60; sfx('hunger'); S.shake=7;
   if(S.cls==='fang'){ S.fx.push({k:'nova',x:p.x,z:p.z,r:170,t:0,d:.45}); let g=0; for(const f of S.foes) if(!f.dead&&hyp(f.x-p.x,f.z-p.z)<170+f.d.r) g+=strike(f,S.c.dmg*2.6,{push:320,px:p.x,pz:p.z}); heal(Math.min(18,g*.06),true); }

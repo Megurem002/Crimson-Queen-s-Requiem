@@ -120,11 +120,8 @@ const WEAPON = {
   parasol(c){ c.strokeStyle=C.gold; c.lineWidth=3; c.lineCap='round'; c.beginPath(); c.arc(-8,4,4.5,-1.5,2.6); c.stroke(); line(c,C.gold,3,-7,-.5,4,0); rect(c,C.goldL,3,-3,3,6);
     poly(c,C.coal,6,-2.5,13,-6,26,-6.5,40,-4,51,-1.5,51,1.5,40,4,26,6.5,13,6,6,2.5); poly(c,C.black,6,.5,26,2,51,.5,40,4,26,6.5,13,6); poly(c,C.ash,12,-5,26,-5.6,42,-3,26,-3.4); line(c,C.wine,1.6,14,4,30,2,46,1);
     rect(c,C.blood,16,-7.5,4,15); rect(c,C.bright,16,-7.5,4,4); poly(c,C.red,17,6,22,14,15,12); poly(c,C.silver,50,-2.2,64,0,50,2.2); line(c,C.silverH,1.4,51,-1,62,0); },
-  // long-barrelled cavalry revolver: engraved silver, black grip
-  revolver(c){ poly(c,C.coal,-5,-6,4,-5,2,2,-1,11,-9,13,-11,8,-7,2); poly(c,C.ash,-5,-4,-2,-4,-6,8,-9,9,-6,1); rect(c,C.silver,-8,11,7,2.4);
-    poly(c,C.silver,-6,-13,-1,-14,20,-14,20,-4,5,-3,-5,-5); poly(c,C.silverD,-9,-17,-5,-16,-3,-11,-7,-11); c.strokeStyle=C.silverD; c.lineWidth=2; c.beginPath(); c.arc(7,-1,4,0,3.3); c.stroke();
-    rect(c,C.silver,18,-13,29,6); rect(c,C.silverH,-2,-14.5,49,2.6); rect(c,C.silverD,19,-7,20,3); rect(c,C.silver,45,-17,3,4);
-    rect(c,C.ash,5,-12.5,12,10); rect(c,C.silverD,5,-12.5,12,7); rect(c,C.silver,6,-11.5,10,2.4); rect(c,C.ash,9,-9,2,5); rect(c,C.ash,13,-9,2,5); for(const x of[20,26,32,38]){ rect(c,C.ash,x,-11,2,2); rect(c,C.ash,x+2,-9,2,2); } rect(c,C.ash,42,-11,2,4); rect(c,C.ash,0,-11,2,2); rect(c,C.ash,2,-8,2,2); rect(c,C.ash,-3,-8,2,2); },
+  // engraved silver revolver, black grip: 13 pixels from grip to muzzle and 7 tall on screen, the size the painted attack uses
+  revolver(c){ poly(c,C.coal,-5,-4,1,-4,-1,5,-5,5); rect(c,C.silver,-4,-5,8,4); rect(c,C.silverD,-5,-6,3,2); rect(c,C.ash,2,-4,4,4); rect(c,C.silverD,2,-4,4,2); rect(c,C.silver,6,-5,11,3); rect(c,C.silverH,0,-5,17,1.4); rect(c,C.ash,10,-3.4,2,1.4); rect(c,C.silverD,1,0,4,1.6); },
 };
 const TURN=48;
 CQ.makeWeapons = () => { const set=fn=>[...Array(TURN)].map((_,i)=>{ const a=i/TURN*6.283; return px(160,160,c=>{ c.translate(80,80); c.rotate(a); if(Math.cos(a)<-.01) c.scale(1,-1); fn(c); },true,.5); });
