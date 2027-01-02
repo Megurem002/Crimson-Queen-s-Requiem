@@ -14,6 +14,7 @@ Plain HTML, CSS and JavaScript. No engine, no build step, no downloads: open `in
 | `title.jpg` | Title art, carried over from the Godot build |
 
 Cathedral Steps follows one route, The Ascent: city gate, main street, graveyard, then the boss inside the cathedral.
+The map is laid out by `CQ.makeMap` in `js/data.js`. `L` and `XL` there set how long the street and graveyard are, and `W` and `H` how wide.
 
 Built so far: class choice, Cathedral Steps, the elite crusader, in-run weapon upgrades, and the permanent skill tree.
 Not built: Lantern Ward, High Sanctum, the other two bosses, and the sunrise ending.
