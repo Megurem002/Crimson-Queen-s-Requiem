@@ -6,7 +6,7 @@ Everything else here (`project.godot`, `scenes/`, `scripts/`, `assets/`) is the 
 ## Before changing anything
 
 - Read only the files the task needs. Tuning is in `web/js/data.js`; drawing and rules are separate files.
-- For anything bigger than a tweak, write down what "done" looks like in a line or two that can be checked: a number, or what should be visible on screen. If the request can be read two ways that lead to different work, ask before building.
+- For anything bigger than a tweak, write down what "done" looks like in a line or two that can be checked: a number, or what should be visible on screen. If the request can be read two ways, start on the likeliest reading and say which one you chose. Ask first only when a wrong guess is costly or hard to undo, such as spending art credits or starting a new level.
 - Build the smallest playable version first, get the owner's reaction, then extend it.
 
 ## Checking work
@@ -32,6 +32,10 @@ Run the slow ones (`way`, `walk`) only for map changes. Don't rerun a check when
 - For performance, the goal is 60 frames a second: a 17 ms median in `perf.cjs`.
 - After two failed fixes for the same problem, stop and find the cause, or say the approach may be wrong. Don't keep patching.
 - Say what was checked and what was not.
+
+## Getting a change to the owner
+
+Once the checks pass, commit and push to `browser-version`, then update the existing play link with every changed file, including new images. Never create a second link. The link is in project memory.
 
 ## Separate review, for big changes only
 
