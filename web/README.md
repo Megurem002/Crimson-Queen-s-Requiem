@@ -8,9 +8,12 @@ Plain HTML, CSS and JavaScript. No engine, no build step, no downloads: open `in
 | `js/game.js` | Rules and simulation |
 | `js/render.js` | Camera, depth sorting, lighting, effects |
 | `js/art.js` | Every in-game sprite, building and prop, drawn in code |
+| `js/scenery.js` | Large set pieces: city gate, graveyard fronts, cathedral inside and out |
 | `js/audio.js` | Every sound and the music, synthesised |
 | `js/ui.js` | Screens, HUD, controls |
 | `title.jpg` | Title art, carried over from the Godot build |
+
+Cathedral Steps follows one route, The Ascent: city gate, main street, graveyard, then the boss inside the cathedral.
 
 Built so far: class choice, Cathedral Steps, the elite crusader, in-run weapon upgrades, and the permanent skill tree.
 Not built: Lantern Ward, High Sanctum, the other two bosses, and the sunrise ending.

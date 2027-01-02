@@ -1,6 +1,6 @@
 // Tuning lives here: classes, weapon upgrades, skill tree, enemies, waves, map.
 'use strict';
-CQ.HUNTS = { full:{name:'Full hunt',secs:480,note:'The crusader arrives at 8:00'}, short:{name:'Quick test',secs:100,note:'Two free upgrades, softer hits, and the crusader arrives at 1:40'} };
+CQ.HUNTS = { full:{name:'Full hunt',secs:480,note:'Four minutes of street, four of graveyard, then the cathedral'}, short:{name:'Quick test',secs:100,note:'Two free upgrades, softer hits, and the cathedral opens in under two minutes'} };
 CQ.CLASSES = {
   fang:{name:'Fang',weapon:'Parasol',hp:120,armor:.18,speed:158,leech:.11,pool:3.5,rate:.62,dmg:17,
     blurb:'Fight inside the pack. Every hit feeds her.',facts:['Toughest','Heals on every hit','Shortest reach']},
@@ -51,15 +51,16 @@ CQ.WAVES = [
   {p:.42,rate:2.9,cap:48,mix:{hunter:3,hound:3,acolyte:1}}, {p:.6,rate:3.9,cap:64,mix:{hunter:3,hound:3,acolyte:1.3}}, {p:.8,rate:5,cap:84,mix:{hunter:4,hound:4,acolyte:1.5}}
 ];
 CQ.ELITES = [.22,.4,.56,.7,.82,.9];
-CQ.MAP = { size:34, start:[29,16.5], boss:[15.5,13], plaza:[11,8,19,17], stair:[20,10,22,15], road:[23,10,29,20],
-  dirt:[[11,24,18,28],[0,0,33,1],[0,0,1,33]],
-  buildings:[['cathedral',6,13],
-    ['tall',3,4],['house',6.6,4.6],['tall',10,4],['house',13.4,4.2],['tall',16.5,4.4],['tall',19,4],['house',22.3,5],['small',25.4,4.4],['tall',28,4.6],['house',31.2,6],
-    ['tall',32,10],['small',32,13.4],['house',31.4,21],['small',25.4,8],
-    ['house',4,21],['tall',7.2,21.4],['small',10.4,21.2],['house',14,21.6],['tall',17.4,21.4],['house',21.4,22.6],['small',25,23],['tall',28,24],
-    ['house',4,26.6],['tall',7.6,26.4],['tall',22,27],['house',25.6,27.6],['small',29.4,27.6],
-    ['tall',4,31],['house',8,31.2],['small',11.4,31.4],['house',15,31.4],['tall',18.4,31.2],['house',22,31.4],['tall',25.6,31.6],['house',29.4,31.2]],
-  props:[['lamp',12,9],['lamp',19.5,17.3],['lamp',23.4,9.4],['lamp',23.4,16],['lamp',29.3,12],['lamp',27.5,20.8],['lamp',10.6,18.8],['lamp',14.5,25.4],['lamp',19.6,26.6],['lamp',5.8,24],['lamp',22.4,19],
-    ['statue',12.6,17.4],['statue',18.6,8.2],['banner',20.3,9.3],['banner',20.3,16],['banner',11.2,10.4],['banner',11.2,15.6],['coffin',17.4,10],['coffin',16.6,16.4],['coffin',25.5,19.5],['post',25.2,11.4],['post',29.6,18.6],['post',13.6,19],
-    ['grave',12,26.5],['grave',13.2,27.6],['cross',15.8,26.8],['grave',17,25.6],['grave',17.4,27.8],['cross',11.6,28.2],['grave',16,24.4],['grave',19.6,24.6],
-    ['tree',18.9,28.3],['tree',11,24.4],['tree',22.4,8],['tree',28.4,8.4],['tree',7,7.4]] };
+// The Ascent. Map units are screen pixels at 1x; up the screen is negative.
+// The route: city gate, main street, graveyard, then the cathedral interior (stored far above and reached through its doors).
+CQ.MAP = { start:[0,86], boss:[0,-5470], nave:[0,-5040], yardGate:[0,-1826], door:[860,-1984],
+  rects:{ out:[-90,12,90,150], arch:[-46,-90,46,60], street:[-108,-1790,108,-30], ygate:[-38,-1880,38,-1740], yard:[-170,-1988,1070,-1834], nave:[-192,-5592,192,-5000] },
+  steps:[[-620,-560],[-1130,-1070],[-1740,-1640]],
+  fronts:[['cloister',-330],['chapel',-120],['crypt',90],['cloister',312],['ossuary',530],['cathedral',860],['crypt',1230]],
+  props:[
+    ['lamp',-94,-150],['lamp',94,-250],['lamp',-94,-450],['lamp',94,-545],['lamp',-94,-760],['lamp',94,-900],['lamp',-94,-1060],['lamp',94,-1200],['lamp',-94,-1390],['lamp',94,-1500],['lamp',-70,-1620],['lamp',70,-1620],
+    ['carriage',54,-392],['barrels',-82,-262],['crates',82,-690],['coffin',-78,-880],['coffin',-70,-905],['carriage',-50,-1250],['barrels',80,-1010],['crates',-82,-1165],['post',82,-160],['post',-80,-590],['post',78,-1330],
+    ['banner',-98,-340],['banner',88,-800],['banner',-98,-980],['banner',88,-1420],['statue',-88,-1755],['statue',88,-1755],
+    ['grave',-130,-1900],['grave',-96,-1936],['grave',-60,-1890],['cross',-20,-1940],['grave',70,-1900],['grave',112,-1944],['grave',160,-1888],['cross',200,-1930],['statue',262,-1950],['grave',310,-1895],['grave',350,-1940],['coffin',405,-1880],['grave',450,-1930],['cross',496,-1892],['grave',540,-1942],['grave',590,-1900],['cross',640,-1940],['grave',690,-1880],['statue',770,-1950],['statue',950,-1950],['grave',1010,-1890],['cross',1040,-1940],['lamp',150,-1968],['lamp',420,-1968],['lamp',640,-1968],['lamp',806,-1972],['lamp',914,-1972],['lamp',1040,-1968],['lamp',-150,-1968],
+    ['tree',-156,-1962],['tree',706,-1966]],
+  nave_props:[['candles',-150,-5060],['candles',150,-5060],['candles',-150,-5300],['candles',150,-5300],['candles',-96,-5562],['candles',96,-5562],['pew',-146,-5130],['pew',146,-5130],['pew',-146,-5180],['pew',146,-5180],['altar',0,-5572]] };

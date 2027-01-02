@@ -10,7 +10,7 @@ const C = CQ.C = {
   hairD:'#9f9078', hair:'#d2c5a5', hairL:'#f2e9cf',
   skinD:'#b98d80', skin:'#e6c2b0', iron:'#8e837a', ironL:'#c4bdb7', ironD:'#564e47',
   gold:'#b9803a', goldL:'#eebc62', flame:'#ffe9a6', brown:'#48352a', brownL:'#6f543f', brownD:'#2a1e19',
-  blue:'#3e3630', blueL:'#61564c', moss:'#332f2b', mossL:'#48423d', rust:'#4a2e27', rustL:'#65423a', rustD:'#33221f'
+  blue:'#3e3630', blueL:'#61564c', moss:'#332f2b', mossL:'#48423d', rust:'#4a2e27', rustL:'#65423a', rustD:'#33221f', glassB:'#4a78ba', glassV:'#73509f', glassT:'#3f8c84', moon:'#bccdea'
 };
 const pal = Object.values(C).map(h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)));
 const near = new Map();
@@ -216,11 +216,18 @@ function building(n,h,rh,seed,o={}){ const W=32*n,H=16*n,ov=7,top=o.top||0,w=2*W
     o.extra&&o.extra(c,W,H,h,rh); });
   return {img:cv,ax:cx,ay:cy,n,W,H,h:h+rh}; }
 const timber=(c,L,h)=>{ for(const x of[0,L*.33,L*.66,L-5]) rect(c,C.brownD,x,-h,5,h); rect(c,C.brownD,0,-h*.52,L,5); rect(c,C.brownD,0,-h,L,5); };
+CQ.pen={poly,ell,line,rect,arch,win,bricks};
 CQ.makeBuildings = () => { const B={}, door=(c,x,w,h,col=C.brown)=>{ arch(c,C.stoneL,x-3,-h-4,w+6,h+4); arch(c,col,x,-h,w,h); for(let i=1;i<4;i++) rect(c,C.ink,x+w*i/4,-h+6,1,h-6); rect(c,C.iron,x,-h*.6,w*.7,2); rect(c,C.iron,x,-h*.25,w*.7,2); ell(c,C.goldL,x+w*.8,-h*.42,1.6,1.6); };
   const gwin=(c,B,w,h,lit)=>{ c.save(); c.transform(1,-.5,0,1,B[0]-w/2,B[1]+26); win(c,0,0,w,h,lit); c.restore(); };
   B.house=building(3,98,64,11,{pal:[C.ash,C.soot],left:(c,L,h)=>{ timber(c,L,h); win(c,10,-h+10,14,26,1); win(c,40,-h+10,14,26,0); win(c,70,-h+10,14,26,0); win(c,66,-38,16,26,1); door(c,18,26,48,C.wine); },right:(c,L,h)=>{ timber(c,L,h); win(c,13,-h+12,14,26,0); win(c,43,-h+12,14,26,1); win(c,73,-h+12,14,26,0); win(c,28,-40,18,28,0); win(c,62,-40,18,28,1); },gable:(c,B)=>gwin(c,B,13,22,1)});
   B.tall=building(2,136,62,23,{roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ for(const y of[12,48]) for(const x of[10,38]) win(c,x,-h+y,14,26,x<20&&y<20); rect(c,C.stoneL,0,-h+42,L,3); rect(c,C.stoneL,0,-h+80,L,3); door(c,20,24,48); },right:(c,L,h)=>{ for(const y of[12,48,92]) for(const x of[10,38]) win(c,x,-h+y,14,26,x>20&&y===48); rect(c,C.stone,0,-h+42,L,3); rect(c,C.stone,0,-h+80,L,3); },gable:(c,B)=>gwin(c,B,12,20,0)});
   B.small=building(2,76,56,37,{roof:[C.rustD,C.brown,C.brownD],roofHi:C.brownL,left:(c,L,h)=>{ timber(c,L,h); door(c,8,24,48); win(c,42,-46,14,26,1); },right:(c,L,h)=>{ timber(c,L,h); win(c,14,-48,14,28,0); win(c,40,-48,14,28,0); },gable:(c,B)=>gwin(c,B,10,17,1)});
+  // Tall street fronts for the avenue: shop floor, stacked storeys, iron balconies
+  const storeys=(L,cols,rows,lit,sign)=>(c,_,h)=>{ const gx=(L-cols*15)/(cols+1); for(let r=0;r<rows;r++){ const y=-h+14+r*42; rect(c,C.stoneL,0,y-9,L,3); rect(c,C.coal,0,y-6,L,1.5); for(let i=0;i<cols;i++) win(c,gx+i*(15+gx),y,15,28,lit(i,r)); if(r===1){ rect(c,C.ironD,4,y+30,L-8,2); rect(c,C.ironD,4,y+18,L-8,2); for(let x=5;x<L-4;x+=5) rect(c,C.ironD,x,y+18,1.5,13); } } for(const x of[0,L-7]){ rect(c,C.stoneL,x,-h,3,h); rect(c,C.stone,x+3,-h,4,h); } if(sign){ rect(c,C.ironD,L*.5-2,-66,18,2); rect(c,C.brown,L*.5+2,-62,14,13); rect(c,C.goldL,L*.5+6,-58,6,5); } };
+  const shop=(c,L,dx)=>{ rect(c,C.brownD,2,-60,L-4,4); door(c,dx,24,50,C.wine); };
+  B.townA=building(3,182,70,61,{pal:[C.ash,C.soot],left:(c,L,h)=>{ storeys(L,4,3,(i,r)=>(i*3+r)%4===0,1)(c,L,h); shop(c,L,14); win(c,54,-46,16,28,1); win(c,76,-46,16,28,0); },right:(c,L,h)=>{ storeys(L,4,3,(i,r)=>(i+r*2)%5===1)(c,L,h); shop(c,L,58); win(c,12,-46,16,28,1); win(c,34,-46,16,28,1); },gable:(c,B)=>gwin(c,B,14,24,1)});
+  B.townB=building(2,216,76,67,{roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ storeys(L,2,4,(i,r)=>(i+r)%3===0)(c,L,h); shop(c,L,20); },right:(c,L,h)=>{ storeys(L,2,4,(i,r)=>(i+r)%3===1)(c,L,h); shop(c,L,20); },gable:(c,B)=>gwin(c,B,12,22,0)});
+  B.townC=building(3,140,84,71,{roof:[C.rustD,C.brown,C.brownD],roofHi:C.brownL,left:(c,L,h)=>{ timber(c,L,h); storeys(L,3,2,(i,r)=>i===r,1)(c,L,h); shop(c,L,36); },right:(c,L,h)=>{ timber(c,L,h); storeys(L,3,2,(i,r)=>i!==1)(c,L,h); shop(c,L,10); win(c,48,-46,16,28,1); win(c,72,-46,16,28,0); },gable:(c,B)=>gwin(c,B,14,26,1)});
   const tower=building(2,206,112,51,{spire:1,roof:[C.coal,C.blue,C.ink],left:(c,L,h)=>{ for(const y of[16,84]) win(c,20,-h+y,24,48,y<20); rect(c,C.stoneL,0,-h+2,L,4); rect(c,C.stoneL,0,-h+74,L,4); rect(c,C.stoneL,0,-62,L,4); rect(c,C.stoneL,0,-h,7,h); },right:(c,L,h)=>{ for(const y of[16,84]) win(c,20,-h+y,24,48,y>20); rect(c,C.stone,0,-h+2,L,4); rect(c,C.stone,0,-h+74,L,4); rect(c,C.stone,0,-62,L,4); rect(c,C.stone,L-7,-h,7,h); }});
   const nave=building(7,150,128,77,{nave:1,roof:[C.coal,C.blue,C.ink],roofHi:C.blueL,left:(c,L,h)=>{ for(let i=0;i<5;i++){ win(c,20+i*41,-h+24,22,86,i%3!==1); rect(c,C.stoneL,8+i*41-5,-h*.86,8,h*.86); poly(c,C.stoneH,8+i*41-6,-h*.86,8+i*41-1,-h*.86-18,8+i*41+4,-h*.86); } },right:(c,L,h)=>{ arch(c,C.stoneH,78,-98,68,98); arch(c,C.stoneD,84,-90,56,90); arch(c,C.stoneL,90,-82,44,82); arch(c,C.wine,95,-74,34,74); rect(c,C.ink,111,-70,2,70); for(let i=0;i<4;i++) rect(c,C.iron,95,-60+i*15,34,2); for(const x of[72,146]) rect(c,C.stoneL,x,-h,6,h); },
     gable:(c,B,W,H,h)=>{ c.save(); c.transform(1,-.5,0,1,B[0],B[1]+104); ell(c,C.stoneL,0,0,37,37); ell(c,C.ink,0,0,32,32); for(let i=0;i<12;i++){ const a=i*.5236; ell(c,i%2?C.blood:C.goldL,Math.cos(a)*22,Math.sin(a)*22,5.5,5.5); ell(c,i%2?C.gold:C.red,Math.cos(a+.26)*12,Math.sin(a+.26)*12,3.4,3.4); } ell(c,C.flame,0,0,6,6); c.restore(); }});
@@ -230,7 +237,7 @@ CQ.makeBuildings = () => { const B={}, door=(c,x,w,h,col=C.brown)=>{ arch(c,C.st
   return B; };
 
 // ---------- Props ----------
-CQ.makeProps = () => { const P={}, small={grave:.75,cross:.8,coffin:.75,banner:.72,post:.75}, add=(k,w,h,ax,ay,fn,r=9)=>{ const s=small[k]||1; P[k]={img:px(w,h,fn,true,s),ax:Math.round(ax*s),ay:Math.round(ay*s),r}; };
+CQ.makeProps = () => { const P={}, small={lamp:.85,statue:.8,tree:.85,grave:.75,cross:.8,coffin:.75,banner:.72,post:.75}, add=(k,w,h,ax,ay,fn,r=9)=>{ const s=small[k]||1; P[k]={img:px(w,h,fn,true,s),ax:Math.round(ax*s),ay:Math.round(ay*s),r}; };
   add('lamp',40,104,20,98,c=>{ rect(c,C.ironD,18,28,4,70); rect(c,C.iron,18,28,1.5,70); poly(c,C.ironD,11,100,14,92,26,92,29,100); line(c,C.ironD,2,20,40,10,34); line(c,C.ironD,2,20,40,30,34); poly(c,C.ironD,9,13,20,2,31,13); poly(c,C.goldL,11,13,29,13,26,30,14,30); poly(c,C.flame,16,16,24,16,23,28,17,28); rect(c,C.ironD,19,12,1.5,18); rect(c,C.ironD,12,29,16,3); });
   add('grave',34,48,17,42,c=>{ arch(c,C.stoneD,5,6,24,37); arch(c,C.stoneL,5,6,19,37); rect(c,C.stoneD,13,15,3,16); rect(c,C.stoneD,9,19,11,3); ell(c,C.moss,10,42,7,3); });
   add('cross',40,70,20,64,c=>{ rect(c,C.stoneD,8,54,24,10); rect(c,C.stoneL,8,54,18,4); rect(c,C.stone,16,8,8,48); rect(c,C.stone,6,18,28,8); rect(c,C.stoneH,16,8,3,46); rect(c,C.stoneH,6,18,28,2); });
