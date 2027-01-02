@@ -49,7 +49,7 @@ function buildScene(){ scene=[]; const B=A.B,s=A.S,add=(a,x,y,o={})=>scene.push(
   for(let y=M.top+30;y<M.bot;y+=46) for(const x of[-400,M.XL+56]){ add(A.P.tree,x+(y*7&31),y,{}); add(A.P.tree,x+(x<0?-70:70)+(y*5&31),y+14,{}); }
   for(let x=-700;x<M.XL+400;x+=112) if(Math.abs(x)>M.W+70) add(A.P.tree,x+(x*7&31),Y0+50-(x&31),{});
   add(s.apse,0,6402,{}); for(const q of[-1,1]) for(let i=0;i<5;i++) add(s.pillar,q*216,6440+i*128,{}); }
-CQ.initArt=()=>{ A.F=CQ.makeFoes(); A.B=CQ.makeBuildings(); A.P=CQ.makeProps(); A.S=CQ.makeScenery(); A.W=CQ.makeWeapons(); sheet('walk','img/queen-walk.png'); sheet('idle','img/queen-idle.png'); sheet('fang','img/queen-fang.png',128); for(const k of['carriage','barrels','crates','candles','pew','altar','fountain','stall','well','tomb','obelisk']) A.P[k]=A.S[k]; A.light=CQ.glassLight(); A.cold=glow(128,'#9db8ec2c','#9db8ec00'); A.cut=glow(128,'#000f','#0000'); A.warm=glow(96,'#e8953a5c','#e8953a00'); A.red=glow(96,'#e2344a55','#e2344a00'); A.fog=glow(200,'#a3988218','#a3988200'); CQ.art=A; A.haze=mk(160,90); const c=A.haze.getContext('2d'); let q=c.createLinearGradient(0,0,0,52); q.addColorStop(0,'#8a7c6440'); q.addColorStop(1,'#8a7c6400'); c.fillStyle=q; c.fillRect(0,0,160,90); q=c.createRadialGradient(80,48,26,80,48,98); q.addColorStop(0,'#08050400'); q.addColorStop(1,'#080504b8'); c.fillStyle=q; c.fillRect(0,0,160,90); };
+CQ.initArt=()=>{ A.F=CQ.makeFoes(); A.B=CQ.makeBuildings(); A.P=CQ.makeProps(); A.S=CQ.makeScenery(); A.W=CQ.makeWeapons(); sheet('walk','img/queen-walk.png'); sheet('idle','img/queen-idle.png'); sheet('fang','img/queen-fang.png',128); sheet('hunt','img/queen-hunt.png',128); sheet('hex','img/queen-hex.png',128); for(const k of['carriage','barrels','crates','candles','pew','altar','fountain','stall','well','tomb','obelisk']) A.P[k]=A.S[k]; A.light=CQ.glassLight(); A.cold=glow(128,'#9db8ec2c','#9db8ec00'); A.cut=glow(128,'#000f','#0000'); A.warm=glow(96,'#e8953a5c','#e8953a00'); A.red=glow(96,'#e2344a55','#e2344a00'); A.fog=glow(200,'#a3988218','#a3988200'); CQ.art=A; A.haze=mk(160,90); const c=A.haze.getContext('2d'); let q=c.createLinearGradient(0,0,0,52); q.addColorStop(0,'#8a7c6440'); q.addColorStop(1,'#8a7c6400'); c.fillStyle=q; c.fillRect(0,0,160,90); q=c.createRadialGradient(80,48,26,80,48,98); q.addColorStop(0,'#08050400'); q.addColorStop(1,'#080504b8'); c.fillStyle=q; c.fillRect(0,0,160,90); };
 CQ.prepRun=cls=>{ (A.Q=A.Q||{})[cls]=A.Q[cls]||CQ.makeQueen(); chunks.clear(); for(const k in PAL) tiles(k); buildScene(); };
 CQ.initView=()=>{ cv=document.getElementById('view'); g=cv.getContext('2d',{alpha:false}); const fit=()=>{ const d=window.devicePixelRatio||1,w=innerWidth*d,h=innerHeight*d; sc=Math.max(1,Math.round(Math.min(h/262,w/330))); W=Math.ceil(w/sc); H=Math.ceil(h/sc); cv.width=W; cv.height=H; CQ.px2=d/sc; CQ.view={hw:W/2,hh:H/2}; dark=mk(Math.ceil(W/4),Math.ceil(H/4)); dg=dark.getContext('2d'); g.imageSmoothingEnabled=false; }; addEventListener('resize',fit); fit(); };
 // Moonlight through stained glass: a coloured window thrown across the floor, and the pale shaft that carries it.
@@ -66,23 +66,27 @@ const TIP=33, swing=f=>{ const q=Math.min(1,f.t/f.d*1.7), e=1-(1-q)*(1-q); retur
 // ---- The painted queen: eight walk rows of eight 64x64 frames (down, down-left, left, up-left, up, up-right, right, down-right), ground line at y=60.
 // HAND is her weapon hand in the first and fifth frame of each row; it swings between the two. Rows are never mirrored, because of her cape.
 const SHEET={}, ROW=[6,7,0,1,2,3,4,5], HAND=[[45,42,42,42],[39,45,25,46],[29,45,36,45],[18,43,24,46],[18,42,23,41],[18,42,24,42],[28,46,40,45],[25,45,34,46]];
-// Fang's painted strike, parasol included: 128x128 frames in the same row order, feet at 64,92. ENDS is when each frame ends, in seconds;
+// Fang's painted strike, parasol included: 128x128 frames in the same row order, feet at 64,92. STRIKE is when each frame ends, in seconds;
 // TIPS is where the parasol's tip is at full reach, in pixels from her feet.
-const ENDS=[.04,.08,.11,.16,.22,.26], TIPS=[[19,7],[-47,4],[-62,-25],[-53,-47],[-14,-76],[44,-58],[61,-26],[60,-5]];
+// Hunt's and Hex's attacks use the same frame size. Hunt holds her last frame, back on aim, until the next shot. MUZZLE and PALM are where the bullet
+// leaves the revolver and the orb leaves her hand, in pixels from her feet.
+const STRIKE={fang:[.04,.08,.11,.16,.22,.26],hunt:[.06,.12,.17,.4],hex:[.05,.1,.16,.22,.31,.38]}, MUZZLE=[[24,-10],[-26,-16],[-35,-28],[-29,-39],[-13,-52],[27,-44],[35,-30],[35,-20]], PALM=[[17,-12],[-30,-20],[-32,-28],[-33,-39],[-18,-56],[26,-50],[37,-27],[36,-22]];
+const TIPS=[[19,7],[-47,4],[-62,-25],[-53,-47],[-14,-76],[44,-58],[61,-26],[60,-5]];
 const rowOf=a=>ROW[(Math.round(Math.atan2(Math.sin(a)*K,Math.cos(a))/(Math.PI/4))+8)%8];
 const sheet=(k,src,n=64)=>{ const i=new Image(); i.onload=()=>{ SHEET[k]=[...Array(i.height/n)].map((_,y)=>[...Array(i.width/n)].map((_,x)=>{ const c=mk(n,n); c.getContext('2d').drawImage(i,-x*n,-y*n); return c; })); }; i.src=src; };
 const painted=()=>CQ.save.painted&&SHEET.walk&&SHEET.idle, tints=new Map(), red=i=>tints.get(i)||tints.set(i,CQ.tint(i,C.bright)).get(i);
 const aimOf=p=>Math.atan2(Math.sin(p.face)*K,Math.cos(p.face));
 // What to show for her this frame: picture, the pixel that stands on the ground, her hand, and which way she faces.
 function pose(S){ const p=S.p, Q=A.Q[S.cls], dying=S.mode==='dying';
-  if(painted()){ const w0=p.swing; if(w0&&SHEET.fang&&S.cls==='fang'&&p.dash<=0&&!dying){ const row=rowOf(w0.a); let f=ENDS.findIndex(e=>w0.t<e); if(f<0) f=5; return {i:SHEET.fang[row][f],ax:64,ay:92,row,f,hit:p.hit>.1,painted:true}; }
+  if(painted()){ const w0=p.swing; const art=SHEET[S.cls]; if(w0&&art&&p.dash<=0&&!dying){ const ends=STRIKE[S.cls], row=rowOf(w0.a); let f=ends.findIndex(e=>w0.t<e); if(f<0) f=ends.length-1; return {i:art[row][f],shot:S.cls==='hunt'&&w0.t<.05?MUZZLE[row]:null,ax:64,ay:92,row,f,hit:p.hit>.1,painted:true}; }
     const still=!p.moving&&p.dash<=0, row=still&&!dying&&p.rest>1.5?7:rowOf(p.face), f=p.dash>0?0:still?2:Math.floor(p.anim)%8, h=HAND[row], w=.5+.5*Math.cos(f*Math.PI/4);
     if(still&&row===7&&!dying) return {i:SHEET.idle[0][Math.floor(time*8)%8],ay:60,hand:[24,45],fl:1,up:false,row,f,hit:p.hit>.1,painted:true};
     return {i:SHEET.walk[row][f],ay:60,hand:[h[2]+(h[0]-h[2])*w,h[3]+(h[1]-h[3])*w],fl:row>0&&row<4?-1:1,up:row===4,row,f,hit:p.hit>.1,fall:dying?Math.min(1,(1.9-S.end)*1.6):0,painted:true}; }
   const d=Q[p.dir]; let i; if(dying) i=Q.death[Math.min(4,Math.floor((1.9-S.end)*6))]; else if(p.dash>0) i=d.dash[0]; else if(p.hit>.1) i=d.hit[0]; else if(p.atk>0) i=d.atk[p.atk>.09?0:1]; else i=p.moving?d.walk[Math.floor(p.anim)%8]:d.idle[Math.floor(p.anim)%4];
   const fl=p.flip?-1:1; return {i,ay:59,flip:p.flip,fl,up:p.dir==='u',hand:i.hand&&[32+(i.hand[0]-32)*fl,i.hand[1]]}; }
+const flash=(x,y)=>{ g.fillStyle=C.goldL; g.fillRect(x-2|0,y-2|0,4,4); g.fillStyle=C.flame; g.fillRect(x-1|0,y-3|0,2,6); g.fillRect(x-3|0,y-1|0,6,2); };
 function drawQueen(o,x,y){ if(!o.painted){ g.save(); g.translate(x,y); if(o.flip) g.scale(-1,1); g.drawImage(o.i,-32,-o.ay); g.restore(); return; }
-  const ax=o.ax||32; g.save(); g.translate(x,y); if(o.fall){ g.rotate(-o.fall*1.4*o.fl); g.scale(1,1-o.fall*.2); } g.drawImage(o.i,-ax,-o.ay); if(o.hit){ g.globalAlpha=.45; g.drawImage(red(o.i),-ax,-o.ay); } g.restore(); }
+  const ax=o.ax||32; if(o.shot) flash(x+o.shot[0],y+o.shot[1]); g.save(); g.translate(x,y); if(o.fall){ g.rotate(-o.fall*1.4*o.fl); g.scale(1,1-o.fall*.2); } g.drawImage(o.i,-ax,-o.ay); if(o.hit){ g.globalAlpha=.45; g.drawImage(red(o.i),-ax,-o.ay); } g.restore(); }
 // Draws the class weapon reaching out from her hip while she attacks. It stays out between quick shots and is hidden HIDE seconds after the last one.
 // Called once behind her and once in front; each weapon uses only one.
 const HIDE=.4;
@@ -92,7 +96,7 @@ function weapon(S,o,x,y,front){ const p=S.p; if(!o.hand||p.out>HIDE||p.dash>0) r
   if(S.cls==='fang'){ let f=null; for(const q of S.fx) if(q.k==='sweep') f=q; if(f){ hip(); const w=swing(f), tx=x+Math.cos(w.a)*w.r*Z, ty=y-16+Math.sin(w.a)*w.r*KZ; a=Math.atan2(ty-hy,tx-hx); hx=tx-Math.cos(a)*TIP; hy=ty-Math.sin(a)*TIP; back=Math.sin(w.a)<-.35; } im=A.W.at('parasol',a); }
   else { if(striking){ hip(); a=face-fl*Math.max(0,p.atk-.1)*3.2; const q=9-p.atk*14; hx+=Math.cos(face)*q; hy+=Math.sin(face)*q+1; back=Math.sin(face)<-.45; } im=A.W.at('revolver',a); }
   if(back===front) return; g.drawImage(im,Math.round(hx)-40,Math.round(hy)-40);
-  if(S.cls==='hunt'&&striking&&p.atk>.14){ const up=Math.cos(a)<-.01?-1:1, mx=hx+Math.cos(a)*10+Math.sin(a)*2*up, my=hy+Math.sin(a)*10-Math.cos(a)*2*up; g.fillStyle=C.goldL; g.fillRect(mx-2|0,my-2|0,4,4); g.fillStyle=C.flame; g.fillRect(mx-1|0,my-3|0,2,6); g.fillRect(mx-3|0,my-1|0,6,2); } }
+  if(S.cls==='hunt'&&striking&&p.atk>.14){ const up=Math.cos(a)<-.01?-1:1, mx=hx+Math.cos(a)*10+Math.sin(a)*2*up, my=hy+Math.sin(a)*10-Math.cos(a)*2*up; flash(mx,my); } }
 CQ.draw=dt=>{ const S=CQ.S; if(!S) return; time+=dt; const p=S.p, sh=calm||!CQ.save.shake?0:S.shake, px=p.x*Z, py=p.z*KZ; let tx,ty; // she is followed until a wall of buildings fills about a quarter of the screen
   const in2=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
   if(S.area===1){ tx=in2(px,-430+W/2,M.XL+90-W/2); ty=Math.max(Math.min(py-34,M.top-116+H/2),py+16-H/2); if(py-34>M.top-116+H/2) ty=py-34; }
@@ -119,7 +123,8 @@ CQ.draw=dt=>{ const S=CQ.S; if(!S) return; time+=dt; const p=S.p, sh=calm||!CQ.s
   const qx=X(p.x), qy=Y(p.z), her=pose(S); for(const f of S.fx) if(f.k==='ghost') L.push([Y(f.z)-1,()=>{ g.globalAlpha=.3*(1-f.t/f.d); if(her.painted) g.drawImage(SHEET.walk[her.row][0],X(f.x)-32,Y(f.z)-60); else spr(A.Q[S.cls][f.dir].dash[0],X(f.x),Y(f.z),32,59,f.flip); g.globalAlpha=1; }]);
   L.push([qy,()=>{ shadow(qx,qy,15); const armed=S.mode!=='dying'; if(armed) weapon(S,her,qx,qy,false); drawQueen(her,qx,qy); if(armed) weapon(S,her,qx,qy,true); }]);
   for(const s of S.arrows) L.push([Y(s.z)+2,()=>{ g.save(); g.translate(X(s.x),Y(s.z)-20); g.rotate(Math.atan2(Math.sin(s.a)*K,Math.cos(s.a))); g.drawImage(CQ.fx.bolt,-9,-3); g.restore(); }]);
-  for(const s of S.shots) L.push([Y(s.z)+2,()=>{ const x=X(s.x),y=Y(s.z)-22; if(s.k==='hex'){ g.drawImage(CQ.fx.hex,x-8,y-8); return; } g.save(); g.translate(x,y); g.rotate(Math.atan2(Math.sin(s.a)*K,Math.cos(s.a))); const z=s.r/7; g.drawImage(CQ.fx.shot,-6*z,-3*z,13*z,6*z); g.restore(); }]);
+  // A shot is drawn leaving the painted hand and eases onto its true path, so aim is unaffected.
+  for(const s of S.shots) L.push([Y(s.z)+2,()=>{ let x=X(s.x),y=Y(s.z)-22; if(s.gun&&painted()&&SHEET[S.cls]){ if(!s.off){ const o=(s.k==='hex'?PALM:MUZZLE)[rowOf(p.swing?p.swing.a:p.face)]; s.off=[qx+o[0]-x,qy+o[1]-y,time]; } const q=Math.max(0,1-(time-s.off[2])/.12); x+=s.off[0]*q; y+=s.off[1]*q; } if(s.k==='hex'){ g.drawImage(CQ.fx.hex,x-8,y-8); return; } g.save(); g.translate(x,y); g.rotate(Math.atan2(Math.sin(s.a)*K,Math.cos(s.a))); const z=s.r/7; g.drawImage(CQ.fx.shot,-6*z,-3*z,13*z,6*z); g.restore(); }]);
   L.sort((a,b)=>a[0]-b[0]); for(const l of L) l[1]();
   for(const s of S.arrows) lights.push([X(s.x),Y(s.z)-20,34,.7]); for(const s of S.shots) lights.push([X(s.x),Y(s.z)-22,50,.8]);
   for(const q of S.parts){ g.fillStyle=q.col; g.fillRect(X(q.x),Y(q.z)-q.y*Z|0,q.s-1,q.s-1); }
