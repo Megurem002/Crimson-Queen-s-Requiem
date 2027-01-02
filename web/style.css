@@ -24,9 +24,14 @@ button:disabled{opacity:.45;cursor:default}
 #setup{gap:22px}.opts{display:grid;grid-template-columns:auto minmax(140px,240px);gap:12px 20px;align-items:center;text-align:left}.opts input[type=range]{width:100%;height:30px}
 .controls{display:grid;grid-template-columns:auto auto;gap:4px 24px;text-align:left}.controls dd{font-size:17px}
 #bye{background:#060404}
-#classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:1060px;width:100%}
-#classes button{text-align:left;padding:12px 16px 14px;background:#17120fe6;display:grid;gap:3px;align-content:start;box-shadow:inset 0 0 0 2px #7c1529}
-#classes button:hover{background:#4a0f1f}#classes b{font:400 30px/1 "Pirata One",Georgia,serif}#classes em{font-style:normal;color:#f3c766}#classes span{font-weight:400}#classes small{font-weight:400;font-size:15px;color:#d9cbb0}
+#classes{display:grid;grid-template-columns:repeat(3,minmax(0,300px));gap:20px;justify-content:center;width:100%}
+#classes button{padding:0 16px 16px;background:#17110e;display:grid;grid-template-rows:auto auto auto 1fr;gap:4px;justify-items:center;align-content:start;text-align:center;box-shadow:inset 0 0 0 2px #7c1529,0 10px 30px #0009;transition:transform .15s,box-shadow .15s;animation:deal .38s calc(var(--i)*.09s) backwards cubic-bezier(.2,.9,.3,1.15)}
+#classes button:hover,#classes button:focus-visible{background:#241013;transform:translateY(-8px);box-shadow:inset 0 0 0 2px #f3c766,0 0 34px #b0182c80}
+#classes .art{width:calc(100% + 32px);display:grid;justify-items:center;align-items:end;padding-top:10px;margin-bottom:8px;background:radial-gradient(ellipse 34% 7% at 50% 97%,#000c,#0000),radial-gradient(ellipse 62% 70% at 50% 62%,#6b1526,#1d0f10 72%,#0000);border-bottom:2px solid #7c1529}
+#classes .art>*{width:256px;height:256px;image-rendering:pixelated;max-width:100%;object-fit:contain}
+#classes b{font:400 38px/1 "Pirata One",Georgia,serif}#classes em{font-style:normal;color:#f3c766}#classes span{font-weight:400}#classes small{font-weight:400;font-size:15px;color:#d9cbb0}
+.lede{font-size:20px;color:#d9cbb0}
+@keyframes deal{from{opacity:0;transform:translateY(60px)}}
 fieldset{border:0;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}legend{padding:0 0 4px;color:#d9cbb0}
 fieldset label{min-height:44px;padding:8px 14px;background:#17120fd0;box-shadow:inset 0 0 0 2px #54463a;cursor:pointer;display:flex;gap:8px;align-items:center}fieldset label:has(:checked){box-shadow:inset 0 0 0 2px #f3c766}input{accent-color:#b0182c;width:18px;height:18px}
 .keys{color:#d9cbb0}.keys b{color:#f3c766;font-weight:600;margin-left:10px}.keys b:first-child{margin-left:0}
@@ -47,6 +52,7 @@ dl{display:flex;gap:28px;margin:0;flex-wrap:wrap;justify-content:center}dt{color
 #topbtns{position:absolute;right:16px;top:16px;display:flex;gap:8px}#topbtns button{background:#17120fb0;box-shadow:none;font-size:15px;padding:6px 12px}
 #hint{position:absolute;bottom:84px;left:16px;right:16px;text-align:center;font-size:20px;transition:opacity .4s}
 #bossbar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:min(620px,86vw);text-align:center}#bossbar span{font:400 24px/1.2 "Pirata One",Georgia,serif}#bossbar .bar{height:14px}
-@media(max-width:640px){#classes{gap:8px}#classes button{padding:10px 8px}#classes span{display:none}#classes b{font-size:24px}#cardrow{grid-template-columns:minmax(0,1fr)}#cardrow button{min-height:84px;gap:4px;padding:12px}#branches{grid-template-columns:minmax(0,1fr)}#topbtns{top:auto;bottom:16px}}
-@media(max-height:640px){#classes span{display:none}.screen{gap:12px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:640px){#classes{grid-template-columns:minmax(0,420px);gap:10px}#classes button{grid-template-columns:128px 1fr;grid-template-rows:auto auto auto;padding:0 12px 0 0;gap:0 12px;justify-items:start;align-content:center;text-align:left}#classes .art{width:128px;grid-row:1/4;margin:0;padding:0;border:0}#classes .art>*{width:128px;height:128px}#classes span{display:none}#classes b{font-size:30px;align-self:end}#classes button:hover{transform:none}#cardrow{grid-template-columns:minmax(0,1fr)}#cardrow button{min-height:84px;gap:4px;padding:12px}#branches{grid-template-columns:minmax(0,1fr)}#topbtns{top:auto;bottom:16px}}
+@media(max-height:760px) and (min-width:641px){#setup{gap:12px;padding-block:12px}#classes span{display:none}#classes button{padding-bottom:10px}#classes .art{margin-bottom:4px}}
+@media(max-height:620px) and (min-width:641px){#classes .art>*{width:128px;height:128px}#setup .lede{display:none}.screen{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

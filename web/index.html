@@ -19,10 +19,11 @@
 <canvas id="room" aria-hidden="true"></canvas>
 <main id="title"><h1>Crimson Queen's Requiem</h1>
   <nav aria-label="Main menu"><button id="bstart">Start</button><button id="btree">Skill tree</button><button id="bsettings">Settings</button><button id="bquit">Quit</button></nav></main>
-<section id="setup" class="screen dim" hidden><h2>How will she hunt?</h2>
+<section id="setup" class="screen dim" hidden><h2>Choose your class</h2>
+  <p class="lede">Her weapon for this run. You choose again before every hunt.</p>
   <div id="classes" role="group" aria-label="Choose a weapon"></div>
   <fieldset id="hunts"><legend>Hunt length</legend></fieldset>
-  <div class="row"><button id="sback" class="ghost">Back</button></div></section>
+  <div class="row"><button id="sback" class="ghost">Title</button></div></section>
 <section id="settings" class="screen dim" hidden><h2>Settings</h2>
   <div class="opts"><label for="vmaster">Volume</label><input id="vmaster" type="range" min="0" max="100" step="5"><label for="vmusic">Music</label><input id="vmusic" type="range" min="0" max="100" step="5"><label for="shake">Screen shake</label><input id="shake" type="checkbox"></div>
   <dl class="controls"><dt>Move</dt><dd>WASD or arrow keys</dd><dt>Dash</dt><dd>Space or Shift</dd><dt>Aim</dt><dd>Hold left mouse</dd><dt>Blood Hunger</dt><dd>Q</dd><dt>Sound on or off</dt><dd>M</dd><dt>Pause</dt><dd>Esc or P</dd></dl>

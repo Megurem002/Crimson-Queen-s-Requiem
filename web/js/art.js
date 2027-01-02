@@ -119,6 +119,9 @@ CQ.makeQueen = wpn => { const out={};
   out.death=[...Array(5)].map((_,i)=>px(128,128,c=>{ c.translate(64,118); c.rotate(-i*.3); c.scale(1,1-i*.07); c.translate(-64,-118); queen(c,'s',{wpn,ph:2,step:1,shut:true}); },true,.5,.12));
   return out; };
 
+// Class card stand-ins at 128x128, used until CQ.CLASSES[...].art names a picture.
+CQ.classArt = wpn => px(128,128,c=>queen(c,'s',{wpn,arm:1,ph:.6,step:.6,lean:.04}),true,1,.12);
+
 // ---------- Hunters of the steps ----------
 function hunter(c,{ph=0,atk=0}){ const X=48,f=Math.sin(ph)*5,b=-Math.abs(Math.sin(ph))*1.5;
   line(c,C.black,6,X-3,72,X-4-f,88); line(c,C.brownD,6,X+4,72,X+4+f,88); ell(c,C.ink,X-3-f,90,5,2.6); ell(c,C.ink,X+6+f,90,5,2.6);
