@@ -93,6 +93,9 @@ function director(dt){ const pr=Math.min(1,S.t/S.dur)*(S.hunt==='short'?.55:1); 
 const inside=(t,x,z,r)=>{ const dx=x-t.x,dz=z-t.z,d=hyp(dx,dz); if(t.k==='ring') return d<t.r+r*.4; if(t.k==='donut') return d<t.r&&d>t.r0; if(t.k==='cone'){ let q=Math.abs(Math.atan2(dz,dx)-t.a)%TAU; if(q>Math.PI) q=TAU-q; return d<t.r&&q<t.h; }
   const al=dx*Math.cos(t.a)+dz*Math.sin(t.a), sd=Math.abs(-dx*Math.sin(t.a)+dz*Math.cos(t.a)); return al>-10&&al<t.len&&sd<t.w/2; }; CQ.inside=inside;
 const tell=o=>{ S.tells.push({t:0,...o}); sfx('tell'); };
+function touch(f){ if(S.p.lock>0) return; f.atk=.25; hurt(f.k==='crusader'&&f.st==='rush'?36:(f.k==='brute'?26:f.d.dmg)*(1+.4*Math.min(1,S.t/S.dur))); }
+// The dash passes through projectiles only. Running into an enemy ends it and hurts; one she only grazes, or is dashing away from, does not stop her.
+function bump(p){ for(const f of S.foes){ if(f.dead||f.flee) continue; const dx=f.x-p.x,dz=f.z-p.z,d=hyp(dx,dz)||1,R=f.d.r+17; if(d>=R||dx*p.dx+dz*p.dz<=d*.5) continue; p.x=f.x-dx/d*(R-1); p.z=f.z-dz/d*(R-1); p.dash=0; touch(f); return; } }
 function enterNave(){ const n=P2W(...M.nave),b=P2W(...M.boss),p=S.p; S.area=2; near=CQ.solids; tick=0; S.exit=null; p.x=n.x; p.z=n.z; p.dash=0; for(const k of['foes','shots','arrows','pools','gems','zones','tells','parts','fx','dead','queue','nums','stains']) S[k]=[]; S.boss=spawn('crusader',b.x,b.z); Object.assign(S.boss,{st:'walk',cd:2.4,i:0}); S.spawn=8; CQ.audio.boss(true); sfx('bell'); CQ.hint('The church has sent its champion. Read the marked ground and leave it.',6); }
 function bossThink(f,dt){ const p=S.p,dx=p.x-f.x,dz=p.z-f.z,d=hyp(dx,dz), rage=f.hp<f.max*.5, sp=rage?.88:1; f.cd-=dt;
   if(rage&&!f.raged){ f.raged=true; CQ.hint('He prays louder. His blows come faster.',4); S.shake=8; }
@@ -115,7 +118,7 @@ function foeStep(dt){ const p=S.p, grid=new Map(), key=(x,z)=>(Math.floor(x/40)+
       if(f.stuck>0){ f.stuck-=dt; const t=vx; vx=vx*.25-vz*f.side; vz=vz*.25+t*f.side; }
       for(let gx=-1;gx<2;gx++) for(let gz=-1;gz<2;gz++) for(const g of grid.get(key(f.x+gx*40,f.z+gz*40))||[]){ if(g===f||g.dead) continue; const ax=f.x-g.x,az=f.z-g.z,q=hyp(ax,az)||1,m=f.d.r+g.d.r; if(q<m){ const w=(m-q)*.16*g.d.mass/(f.d.mass+g.d.mass)*2; f.x+=ax/q*w; f.z+=az/q*w; } }
       const near=d<f.d.r+13&&!f.flee; if(near) s=0; f.x+=(vx*s+(f.kx||0))*dt; f.z+=(vz*s+(f.kz||0))*dt; f.kx=(f.kx||0)*.86; f.kz=(f.kz||0)*.86; if(s>0) f.anim+=dt*s*.1; f.flip=dx<0!==!!f.flee; if(collide(f,f.d.r*.8)&&rnd()<.12){ f.stuck=.7; if(rnd()<.3) f.side*=-1; } }
-    if(!f.flee&&p.lock<=0&&hyp(p.x-f.x,p.z-f.z)<f.d.r+17&&!(f.wind===1)){ f.atk=.25; hurt(f.k==='crusader'&&f.st==='rush'?36:(f.k==='brute'?26:f.d.dmg)*(1+.4*Math.min(1,S.t/S.dur))); } }
+    if(!f.flee&&hyp(p.x-f.x,p.z-f.z)<f.d.r+17&&!(f.wind===1)) touch(f); }
   S.foes=S.foes.filter(f=>!f.dead); }
 
 CQ.takeUpgrade=id=>{ S.ups[id]=up(id)+1; S.pend--; sfx('pick'); S.p.lock=Math.max(S.p.lock,.5); };
@@ -124,7 +127,7 @@ CQ.step=dt=>{ if(S.trans>0){ S.trans-=dt; if(!S.moved&&S.trans<.5){ S.moved=true
   if(live){ S.clock+=dt; if(S.boss) S.bt=(S.bt||0)+dt; else if(S.sealed) S.t=Math.min(S.t+dt,S.area?S.dur:S.dur/2); p.lock-=dt; p.hit=Math.max(0,p.hit-dt); if(p.swing&&(p.swing.t+=dt)>.26) p.swing=null; p.dashCd=Math.max(0,p.dashCd-dt);
     let mx=I.mx,mz=I.mz; const m=hyp(mx,mz); p.moving=m>.1; if(m>1){ mx/=m;mz/=m; }
     if(I.dash&&p.dash<=0&&p.dashCd<=0){ p.dash=.19; const a=m>.1?Math.atan2(mz,mx):p.face; p.dx=Math.cos(a);p.dz=Math.sin(a); sfx('dash'); } I.dash=false;
-    if(p.dash>0){ p.dash-=dt; p.x+=p.dx*820*dt; p.z+=p.dz*820*dt; if(p.dash<=0) p.dashCd=1.2; S.fx.push({k:'ghost',x:p.x,z:p.z,dir:p.dir,flip:p.flip,t:0,d:.2}); }
+    if(p.dash>0){ p.dash-=dt; p.x+=p.dx*820*dt; p.z+=p.dz*820*dt; bump(p); if(p.dash<=0) p.dashCd=1.2; S.fx.push({k:'ghost',x:p.x,z:p.z,dir:p.dir,flip:p.flip,t:0,d:.2}); }
     else { p.x+=mx*p.speed*dt; p.z+=mz*p.speed*dt; } p.anim+=dt*(p.moving?11:3); collide(p,15);
     if(I.aim) p.face=Math.atan2(I.aim.z-p.z,I.aim.x-p.x); else if(p.moving&&(p.look-=dt)<=0) p.face=Math.atan2(mz,mx);
     const cx=Math.cos(p.face),cz=Math.sin(p.face); if(Math.abs(cx)>.5){ p.dir='s'; p.flip=cx<0; } else { p.dir=cz<0?'u':'d'; p.flip=false; }
@@ -136,7 +139,7 @@ CQ.step=dt=>{ if(S.trans>0){ S.trans-=dt; if(!S.moved&&S.trans<.5){ S.moved=true
     for(const f of S.foes){ if(f.dead||s.seen.includes(f)||hyp(f.x-s.x,f.z-s.z)>f.d.r+s.r) continue; s.seen.push(f); strike(f,s.dmg,{push:110,px:s.x-s.vx,pz:s.z-s.vz}); if(up('big')) boom(s.x,s.z,30+14*up('big'),s.dmg*.35);
       if(s.pierce>0) s.pierce--; else if(s.ric>0){ s.ric--; const n=nearest(s.x,s.z,240,s.seen); if(n){ s.a=Math.atan2(n.z-s.z,n.x-s.x); s.vx=Math.cos(s.a)*620; s.vz=Math.sin(s.a)*620; s.t=.45; } else s.t=0; } else s.t=0; break; }
     if(!inWay(s.x,s.z)) s.t=0; } S.shots=S.shots.filter(s=>s.t>0);
-  for(const a of S.arrows){ a.x+=a.vx*dt;a.z+=a.vz*dt;a.t-=dt; if(live&&p.lock<=0&&hyp(a.x-p.x,a.z-p.z)<18){ hurt(a.dmg); a.t=0; } if(!inWay(a.x,a.z)) a.t=0; } S.arrows=S.arrows.filter(a=>a.t>0);
+  for(const a of S.arrows){ a.x+=a.vx*dt;a.z+=a.vz*dt;a.t-=dt; if(live&&p.lock<=0&&p.dash<=0&&hyp(a.x-p.x,a.z-p.z)<18){ hurt(a.dmg); a.t=0; } if(!inWay(a.x,a.z)) a.t=0; } S.arrows=S.arrows.filter(a=>a.t>0);
   for(const z of S.zones){ z.t-=dt; z.tick-=dt; if(z.tick<=0){ z.tick=.5; for(const f of S.foes) if(!f.dead&&hyp(f.x-z.x,f.z-z.z)<z.r+f.d.r) strike(f,z.dmg*.5,{quiet:true,rich:true}); } } S.zones=S.zones.filter(z=>z.t>0);
   for(const q of S.pools){ q.t-=dt; if(live&&hyp(q.x-p.x,q.z-p.z)<36){ q.t=0; drink(q.v); sfx('drink'); S.fx.push({k:'sip',x:q.x,z:q.z,t:0,d:.3}); } } S.pools=S.pools.filter(q=>q.t>0);
   for(const g of S.gems){ const dx=p.x-g.x,dz=p.z-g.z,d=hyp(dx,dz); if(d<160||g.pull||S.boss){ g.pull=(g.pull||140)+900*dt; g.x+=dx/d*Math.min(d,g.pull*dt); g.z+=dz/d*Math.min(d,g.pull*dt); } if(live&&d<18){ g.got=true; S.xp+=g.v; sfx('gem'); while(S.xp>=S.need){ S.xp-=S.need; S.level++; S.need=Math.round(S.need*1.34+5); if(CQ.choices().length){ S.pend++; sfx('level'); } } } } S.gems=S.gems.filter(g=>!g.got); if(S.gems.length>220) S.gems.splice(0,20);
