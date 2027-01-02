@@ -1,13 +1,15 @@
 // Every sound is synthesised here, so there are no audio files to license.
 'use strict';
 { let ac,master,music,noise,mutedState=false,next=0,bar=0,timer,boss=false;
+const level=()=>mutedState?0:.005*CQ.save.vol;
 const A=CQ.audio={
   start(){ if(ac){ ac.resume(); return; } try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
-    master=ac.createGain(); master.gain.value=mutedState?0:.5; const cp=ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination);
-    music=ac.createGain(); music.gain.value=.3; music.connect(master);
+    master=ac.createGain(); master.gain.value=level(); const cp=ac.createDynamicsCompressor(); master.connect(cp).connect(ac.destination);
+    music=ac.createGain(); music.gain.value=.003*CQ.save.music; music.connect(master);
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     next=ac.currentTime+.2; timer=setInterval(sched,200); },
-  mute(v){ mutedState=v; if(master) master.gain.setTargetAtTime(v?0:.5,ac.currentTime,.03); },
+  mute(v){ mutedState=v; if(master) master.gain.setTargetAtTime(level(),ac.currentTime,.03); },
+  levels(){ if(!ac) return; master.gain.setTargetAtTime(level(),ac.currentTime,.03); music.gain.setTargetAtTime(.003*CQ.save.music,ac.currentTime,.03); },
   pause(v){ if(ac) v?ac.suspend():ac.resume(); }, boss(v){ boss=v; },
   play(n){ if(!ac||mutedState||ac.state!=='running') return; const t=ac.currentTime; if(t-(last[n]||0)<(gap[n]||.03)) return; last[n]=t; (S[n]||(()=>{}))(t); } };
 const last={},gap={hit:.05,kill:.06,gem:.05,hurt:.15,drink:.07};

@@ -4,7 +4,7 @@
 const K=CQ.K=.65, Z=CQ.Z=.6, M=CQ.MAP, TAU=Math.PI*2, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), hyp=Math.hypot, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KZ=K*Z, P2W=CQ.P2W=(x,y)=>({x:x/Z,z:y/KZ});
 const sfx=n=>CQ.audio.play(n);
-CQ.save={earned:0,tree:{},runs:0,hunt:'full',mute:false};
+CQ.save={earned:0,tree:{},runs:0,hunt:'full',mute:false,vol:100,music:100,shake:true};
 try{ Object.assign(CQ.save,JSON.parse(localStorage.getItem('requiem')||'{}')); }catch(e){}
 CQ.store=()=>{ try{ localStorage.setItem('requiem',JSON.stringify(CQ.save)); }catch(e){} };
 CQ.free=()=>CQ.save.earned-Object.values(CQ.save.tree).reduce((a,b)=>a+b,0);

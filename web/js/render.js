@@ -61,7 +61,7 @@ function moonlight(ox,oy){ g.globalCompositeOperation='lighter'; g.imageSmoothin
   g.globalCompositeOperation='source-over'; }
 CQ.cam={x:0,y:1e6}; CQ.toWorld=(mx,my)=>({x:(mx*CQ.px2-W/2+CQ.cam.x)/Z,z:(my*CQ.px2-H/2+CQ.cam.y)/KZ});
 const tellPath=t=>{ g.beginPath(); if(t.k==='ring') g.arc(0,0,t.r,0,7); else if(t.k==='donut'){ g.arc(0,0,t.r,0,7); g.moveTo(t.r0,0); g.arc(0,0,t.r0,0,7,true); } else if(t.k==='cone'){ g.moveTo(0,0); g.arc(0,0,t.r,t.a-t.h,t.a+t.h); g.closePath(); } else { g.rotate(t.a); g.rect(-10,-t.w/2,t.len+10,t.w); } };
-CQ.draw=dt=>{ const S=CQ.S; if(!S) return; time+=dt; const p=S.p, sh=calm?0:S.shake, px=p.x*Z, py=p.z*KZ; let tx,ty; // she is followed until a wall of buildings fills about a quarter of the screen
+CQ.draw=dt=>{ const S=CQ.S; if(!S) return; time+=dt; const p=S.p, sh=calm||!CQ.save.shake?0:S.shake, px=p.x*Z, py=p.z*KZ; let tx,ty; // she is followed until a wall of buildings fills about a quarter of the screen
   const in2=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
   if(S.area===1){ tx=in2(px,-430+W/2,M.XL+90-W/2); ty=Math.max(Math.min(py-34,M.top-116+H/2),py+16-H/2); if(py-34>M.top-116+H/2) ty=py-34; }
   else if(S.area===2){ tx=Math.max(-26,Math.min(26,px*.4)); ty=Math.max(py-40,6402-196+H/2); if(S.pan>.9){ tx=0; ty=S.pan>2?6402-262+H/2:M.boss[1]-44; } }

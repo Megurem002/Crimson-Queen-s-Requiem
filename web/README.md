@@ -11,7 +11,9 @@ Plain HTML, CSS and JavaScript. No engine, no build step, no downloads: open `in
 | `js/scenery.js` | Large set pieces: city gate, graveyard fronts, cathedral inside and out |
 | `js/audio.js` | Every sound and the music, synthesised |
 | `js/ui.js` | Screens, HUD, controls |
-| `title.jpg` | Title art, carried over from the Godot build |
+| `js/title.js` | Title screen: the picture, its lettering and candlelight |
+| `title.png` | Title art, 1024x576 |
+| `fonts/` | Pirata One, used for lettering (SIL Open Font License) |
 
 Cathedral Steps follows one route, The Ascent: city gate, main street, graveyard, then the boss inside the cathedral.
 The map is laid out by `CQ.makeMap` in `js/data.js`. `L` and `XL` there set how long the street and graveyard are, and `W` and `H` how wide.
