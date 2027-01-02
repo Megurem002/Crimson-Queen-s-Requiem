@@ -90,16 +90,16 @@ const inside=(t,x,z,r)=>{ const dx=x-t.x,dz=z-t.z,d=hyp(dx,dz); if(t.k==='ring')
   const al=dx*Math.cos(t.a)+dz*Math.sin(t.a), sd=Math.abs(-dx*Math.sin(t.a)+dz*Math.cos(t.a)); return al>-10&&al<t.len&&sd<t.w/2; }; CQ.inside=inside;
 const tell=o=>{ S.tells.push({t:0,...o}); sfx('tell'); };
 function enterNave(){ const n=P2W(...M.nave),b=P2W(...M.boss),p=S.p; S.area=2; near=CQ.solids; tick=0; S.exit=null; p.x=n.x; p.z=n.z; p.dash=0; for(const k of['foes','shots','arrows','pools','gems','zones','tells','parts','fx','dead','queue','nums','stains']) S[k]=[]; S.boss=spawn('crusader',b.x,b.z); Object.assign(S.boss,{st:'walk',cd:2.4,i:0}); S.spawn=8; CQ.audio.boss(true); sfx('bell'); CQ.hint('The church has sent its champion. Read the marked ground and leave it.',6); }
-function bossThink(f,dt){ const p=S.p,dx=p.x-f.x,dz=p.z-f.z,d=hyp(dx,dz), rage=f.hp<f.max*.5, sp=rage?.8:1; f.cd-=dt;
+function bossThink(f,dt){ const p=S.p,dx=p.x-f.x,dz=p.z-f.z,d=hyp(dx,dz), rage=f.hp<f.max*.5, sp=rage?.88:1; f.cd-=dt;
   if(rage&&!f.raged){ f.raged=true; CQ.hint('He prays louder. His blows come faster.',4); S.shake=8; }
   if(f.st==='rush'){ f.rt-=dt; f.x+=Math.cos(f.ra)*760*dt; f.z+=Math.sin(f.ra)*760*dt; const c=collide(f,30); if(f.rt<=0||c){ f.st='rest'; f.cd=.9*sp; if(c){ S.shake=9; sfx('slam'); f.cd+=.6; } } return; }
   if(f.st==='wind') return; if(f.st==='rest'){ if(f.cd<=0){ f.st='walk'; f.cd=rnd(.5,1.1)*sp; f.pose=null; } return; }
   f.pose=null; if(d>60){ f.x+=dx/d*f.speed*(rage?1.25:1)*dt; f.z+=dz/d*f.speed*(rage?1.25:1)*dt; f.anim+=dt*8; } f.flip=dx<0; if(f.cd>0||d>430) return;
   const a=Math.atan2(dz,dx), done=(pose,c)=>{ f.pose=pose; f.st='rest'; f.cd=c*sp; }; f.st='wind'; f.i++;
   const k=d>190?(f.i%3?'charge':'slam'):(['arc','slam','arc','charge'][f.i%4]);
-  if(k==='arc'){ f.pose='arc'; tell({k:'cone',x:f.x,z:f.z,a,h:1.15,r:185,d:.85*sp,dmg:36,end:()=>{ done('arc2',.75); S.shake=5; sfx('swing'); if(rage){ f.st='wind'; f.pose='arc'; tell({k:'cone',x:f.x,z:f.z,a:Math.atan2(p.z-f.z,p.x-f.x),h:1.15,r:185,d:.55,dmg:34,end:()=>done('arc2',1)}); } }}); }
-  else if(k==='charge'){ f.pose='charge'; tell({k:'lane',x:f.x,z:f.z,a,w:96,len:500,d:.95*sp,dmg:40,end:()=>{ f.st='rush'; f.ra=a; f.rt=.6; sfx('dash'); }}); }
-  else { f.pose='slam'; tell({k:'ring',x:f.x,z:f.z,r:175,d:1.1*sp,dmg:44,end:()=>{ done('slam2',1.1); S.shake=12; sfx('slam'); S.fx.push({k:'boom',x:f.x,z:f.z,r:175,t:0,d:.4}); if(rage){ f.st='wind'; f.pose='slam2'; tell({k:'donut',x:f.x,z:f.z,r0:165,r:320,d:.8,dmg:36,end:()=>{ done('slam2',1.1); S.shake=9; sfx('slam'); }}); } }}); } }
+  if(k==='arc'){ f.pose='arc'; tell({k:'cone',x:f.x,z:f.z,a,h:1.15,r:185,d:CQ.TELLS.arc*sp,dmg:36,end:()=>{ done('arc2',.75); S.shake=5; sfx('swing'); if(rage){ f.st='wind'; f.pose='arc'; tell({k:'cone',x:f.x,z:f.z,a:Math.atan2(p.z-f.z,p.x-f.x),h:1.15,r:185,d:CQ.TELLS.arc2,dmg:34,end:()=>done('arc2',1)}); } }}); }
+  else if(k==='charge'){ f.pose='charge'; tell({k:'lane',x:f.x,z:f.z,a,w:96,len:500,d:CQ.TELLS.charge*sp,dmg:40,end:()=>{ f.st='rush'; f.ra=a; f.rt=.6; sfx('dash'); }}); }
+  else { f.pose='slam'; tell({k:'ring',x:f.x,z:f.z,r:175,d:CQ.TELLS.slam*sp,dmg:44,end:()=>{ done('slam2',1.1); S.shake=12; sfx('slam'); S.fx.push({k:'boom',x:f.x,z:f.z,r:175,t:0,d:.4}); if(rage){ f.st='wind'; f.pose='slam2'; tell({k:'donut',x:f.x,z:f.z,r0:165,r:320,d:CQ.TELLS.wave,dmg:36,end:()=>{ done('slam2',1.1); S.shake=9; sfx('slam'); }}); } }}); } }
 function foeStep(dt){ const p=S.p, grid=new Map(), key=(x,z)=>(Math.floor(x/40)+500)*1000+Math.floor(z/40)+500; for(const f of S.foes){ const k=key(f.x,f.z); (grid.get(k)||grid.set(k,[]).get(k)).push(f); }
   for(const f of S.foes){ if(f.dead) continue; f.flash=Math.max(0,f.flash-dt); if(f.bleed>0){ f.bleed-=dt; f.bt=(f.bt||0)-dt; if(f.bt<=0){ f.bt=.5; strike(f,f.bd*.5,{quiet:true}); if(f.dead) continue; } }
     if(f.k==='crusader'){ bossThink(f,dt); if(f.st!=='rush') collide(f,30); }

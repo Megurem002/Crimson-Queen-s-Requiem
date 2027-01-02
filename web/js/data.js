@@ -47,6 +47,9 @@ CQ.FOES = {
   acolyte:{hp:26,speed:62,dmg:12,r:14,xp:2,mass:1,h:72}, brute:{hp:300,speed:60,dmg:32,r:28,xp:14,mass:6,h:105},
   crusader:{hp:3400,speed:80,dmg:20,r:36,xp:40,mass:99,h:170}
 };
+// Seconds of warning before each of the crusader's blows lands. Short enough that walking clear from close up is too slow; a dash makes it.
+// arc2 and wave are his follow-ups once he is below half health; the others also come 12% faster then.
+CQ.TELLS = { arc:.6, charge:.55, slam:.68, arc2:.5, wave:.65 };
 // p runs 0..1 across the hunt. rate = spawns a second, cap = most alive at once.
 CQ.WAVES = [
   {p:0,rate:1.2,cap:15,mix:{hunter:1}}, {p:.1,rate:1.6,cap:22,mix:{hunter:3,hound:1}}, {p:.25,rate:2,cap:28,mix:{hunter:3,hound:2,acolyte:.6}},
