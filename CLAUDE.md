@@ -18,7 +18,7 @@ Match the checking to the change:
 | Text, a colour, one number | One `look.js` run where it shows |
 | Art, animation, effects, camera | `look.js` at each place it shows, then open `strip.png` and look at it |
 | Play or menus | `check.cjs flow` or `check.cjs title` |
-| Damage, health, timings, spawns | `sim.cjs` for the affected class and part only, and `dodge` if the boss changed |
+| Damage, health, timings, spawns | `sim.cjs` for the affected class and part only, and `check.cjs dodge dash` if the boss or the dash changed |
 | New level, boss or system | All of the above, all three classes, then a separate review (below) |
 
 The scripts are in `tools/web-test/`; its README says what each one does and how long it takes. Two to start with:

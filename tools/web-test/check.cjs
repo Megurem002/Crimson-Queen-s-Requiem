@@ -3,11 +3,11 @@
 //   node tools/web-test/check.cjs flow title
 // Exits 1 if any fails. Pictures from each script are joined into one sheet.png, which is cheaper to open than dozens of files.
 const { spawn }=require('child_process'), fs=require('fs'), path=require('path'), os=require('os'), { chromium }=require('./paths.cjs');
-const ALL=['flow','title','way','dodge','walk','wide','wpn','fang','fight'], names=process.argv.slice(2), root=path.join(os.tmpdir(),'web-test');
+const ALL=['flow','title','way','dodge','dash','calm','walk','wide','wpn','fang','fight'], names=process.argv.slice(2), root=path.join(os.tmpdir(),'web-test');
 if(!names.length||names.some(n=>!ALL.includes(n))){ console.error('Choose from: '+ALL.join(', ')+'\n(run look.js, perf.cjs and sim.cjs on their own)'); process.exit(2); }
 const run=n=>new Promise(done=>{ const dir=path.join(root,n), t=Date.now(); fs.rmSync(dir,{recursive:true,force:true}); fs.mkdirSync(dir,{recursive:true});
   const p=spawn(process.execPath,[path.join(__dirname,n+'.cjs')],{env:{...process.env,OUT:dir}}); let text=''; p.stdout.on('data',d=>text+=d); p.stderr.on('data',d=>text+=d);
-  p.on('close',code=>{ const bad=text.split('\n').filter(l=>/^(FAIL|ERR|STOP)\b|BLOCKED/.test(l)||(n==='dodge'&&/dash hit (?!0%)/.test(l)));
+  p.on('close',code=>{ const bad=text.split('\n').filter(l=>/^(FAIL|ERR|STOP)\b|BLOCKED/.test(l)||(n==='dodge'&&+(/dash hit (\d+)%/.exec(l)||[])[1]>25));
     done({n,dir,text,bad:code&&!bad.length?['exit code '+code]:bad,secs:Math.round((Date.now()-t)/1000)}); }); });
 (async()=>{ const results=await Promise.all(names.map(run)); let browser;
   for(const r of results){ const pics=fs.readdirSync(r.dir).filter(f=>f.endsWith('.png')).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));

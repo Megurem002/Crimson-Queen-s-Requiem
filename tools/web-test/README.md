@@ -8,7 +8,9 @@ Node scripts that play the game in `web/`. They need Node and Playwright with Ch
 | --- | --- | --- | --- |
 | flow | One run in a real browser: dash, aim, blood pools, gate, pause, cards, boss, points, save, death | Changes to play | 21 s |
 | title | Menus, settings, keyboard, class cards before every run, 5 screen sizes | Menu changes | 6 s |
-| dodge | How often boss attacks hit someone walking away and someone dashing. Fails if a dash is ever hit | Boss timing changes | 1 s |
+| dodge | How often boss attacks hit someone walking away and someone dashing. Up to about 22% of dashes are hit on the angry sweep, because the shortest way out can run through the boss, who stops her. Fails above 25% | Boss timing changes | 1 s |
+| dash | Dash rules: projectiles pass through her, enemies stop and hurt her, marked ground still hurts | Dash or collision changes | 1 s |
+| calm | She attacks only when an enemy is near or the mouse is held, for each class | Attack or aiming changes | 20 s |
 | way | The whole route is walkable with every prop in place | Map changes only | 36 s |
 | walk, wide | Pictures of every area; of ultrawide and phone screens | Map or camera changes | 31 s, 12 s |
 | wpn, fang, fight | Pictures of weapons in 8 directions; the painted parasol strike; real fighting per class | Weapon or queen art changes | 6 to 10 s |
