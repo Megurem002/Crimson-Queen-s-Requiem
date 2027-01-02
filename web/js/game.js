@@ -4,7 +4,7 @@
 const K=CQ.K=.65, Z=CQ.Z=.6, M=CQ.MAP, TAU=Math.PI*2, rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a), hyp=Math.hypot, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const KZ=K*Z, P2W=CQ.P2W=(x,y)=>({x:x/Z,z:y/KZ});
 const sfx=n=>CQ.audio.play(n);
-CQ.save={earned:0,tree:{},runs:0,hunt:'full',mute:false,vol:100,music:100,shake:true};
+CQ.save={earned:0,tree:{},runs:0,hunt:'full',mute:false,vol:100,music:100,shake:true,painted:true};
 try{ Object.assign(CQ.save,JSON.parse(localStorage.getItem('requiem')||'{}')); }catch(e){}
 CQ.store=()=>{ try{ localStorage.setItem('requiem',JSON.stringify(CQ.save)); }catch(e){} };
 CQ.free=()=>CQ.save.earned-Object.values(CQ.save.tree).reduce((a,b)=>a+b,0);
@@ -29,7 +29,7 @@ const open=(x,z,r=20)=>{ const o={x,z}; return !collide(o,r); };
 CQ.newRun=(cls,hunt)=>{ CQ.makeMap(hunt); buildSolids(); const c=CQ.CLASSES[cls], t=CQ.save.tree, g=k=>t[k]||0, st=P2W(...M.start), hp=c.hp+14*g('vigor');
   S=CQ.S={cls,c,hunt,dur:CQ.HUNTS[hunt].secs,t:0,mode:'play',area:0,sealed:false,open1:false,open2:false,trans:0,clock:0,exit:null,ups:{},level:1,xp:0,need:7,pend:0,kills:0,healed:0,dealt:0,taken:0,shake:0,stop:0,flash:0,spawn:0,elite:0,boss:null,
     crit:.05+.06*g('crit'),critX:1.6+.3*g('critdmg'),haste:.93**g('haste'),heal:1+.2*g('leech'),poolT:2.5+.7*g('clot'),
-    p:{x:st.x,z:st.z,hp,max:hp,speed:c.speed*(1+.05*g('stride')),face:-1.57,dir:'u',flip:false,cd:.6,ammo:6,reload:0,dash:0,dashCd:0,dx:0,dz:0,lock:0,hit:0,atk:0,anim:0,moving:false,hunger:0,low:0},
+    p:{x:st.x,z:st.z,hp,max:hp,speed:c.speed*(1+.05*g('stride')),face:-1.57,dir:'u',flip:false,cd:.6,ammo:6,reload:0,dash:0,dashCd:0,dx:0,dz:0,lock:0,look:0,hit:0,atk:0,anim:0,moving:false,hunger:0,low:0},
     foes:[],shots:[],arrows:[],pools:[],gems:[],zones:[],tells:[],nums:[],parts:[],fx:[],dead:[],queue:[],stains:[]};
   if(hunt==='short') S.pend=2;
   return S; };
@@ -61,7 +61,7 @@ function attack(dt){ const p=S.p,c=S.c,aim=CQ.input.aim; p.cd-=dt; p.atk=Math.ma
   if(S.cls==='hunt'&&p.reload>0){ p.reload-=dt; if(p.reload<=0){ p.ammo=6; sfx('reload'); } return; }
   if(p.cd>0) return; const rng={fang:reach()+6,hunt:350,hex:320}[S.cls]; let tx,tz,f=null;
   if(aim){ tx=aim.x;tz=aim.z; } else { f=nearest(p.x,p.z,rng); if(!f) return; tx=f.x;tz=f.z; }
-  const a=Math.atan2(tz-p.z,tx-p.x); p.face=a; p.atk=.2; const q=S.haste;
+  const a=Math.atan2(tz-p.z,tx-p.x); p.face=a; p.atk=.2; p.look=.45; const q=S.haste;
   if(S.cls==='fang'){ p.cd=c.rate*q*.82**up('quick'); sweep(a,c.dmg); for(let i=1;i<=up('multi');i++) S.queue.push({t:.13*i,fn:()=>sweep(a+(i===1?Math.PI:Math.PI/2),c.dmg*.75)}); }
   else if(S.cls==='hunt'){ p.cd=c.rate*q*.8**up('quick'); p.ammo--; if(p.ammo<=0) p.reload=1.35*q*.7**up('reload'); const n=1+up('multi'); sfx('shot'); for(let i=0;i<n;i++) fire(a+(i-(n-1)/2)*.13); }
   else { p.cd=c.rate*q*.82**up('quick'); sfx('cast'); const used=[]; for(let i=0;i<=up('twin');i++){ let x=tx,z=tz; if(i){ const g=nearest(p.x,p.z,rng,used.concat(f||[])); if(!g) break; used.push(g); x=g.x;z=g.z; } const d=Math.min(hyp(x-p.x,z-p.z),330)||1, b=Math.atan2(z-p.z,x-p.x); S.shots.push({k:'hex',x:p.x+Math.cos(b)*14,z:p.z+Math.sin(b)*14,vx:Math.cos(b)*400,vz:Math.sin(b)*400,t:Math.max(.05,d/400),r:12}); } } }
@@ -122,7 +122,7 @@ CQ.step=dt=>{ if(S.trans>0){ S.trans-=dt; if(!S.moved&&S.trans<.5){ S.moved=true
     if(I.dash&&p.dash<=0&&p.dashCd<=0){ p.dash=.19; const a=m>.1?Math.atan2(mz,mx):p.face; p.dx=Math.cos(a);p.dz=Math.sin(a); sfx('dash'); } I.dash=false;
     if(p.dash>0){ p.dash-=dt; p.x+=p.dx*820*dt; p.z+=p.dz*820*dt; if(p.dash<=0) p.dashCd=1.2; S.fx.push({k:'ghost',x:p.x,z:p.z,dir:p.dir,flip:p.flip,t:0,d:.2}); }
     else { p.x+=mx*p.speed*dt; p.z+=mz*p.speed*dt; } p.anim+=dt*(p.moving?11:3); collide(p,15);
-    if(I.aim) p.face=Math.atan2(I.aim.z-p.z,I.aim.x-p.x); else if(p.moving&&p.atk<=0) p.face=Math.atan2(mz,mx);
+    if(I.aim) p.face=Math.atan2(I.aim.z-p.z,I.aim.x-p.x); else if(p.moving&&(p.look-=dt)<=0) p.face=Math.atan2(mz,mx);
     const cx=Math.cos(p.face),cz=Math.sin(p.face); if(Math.abs(cx)>.5){ p.dir='s'; p.flip=cx<0; } else { p.dir=cz<0?'u':'d'; p.flip=false; }
     attack(dt); if(I.hunger) hunger(); I.hunger=false; director(dt); }
   for(const q of S.queue) q.t-=dt; const due=S.queue.filter(q=>q.t<=0); S.queue=S.queue.filter(q=>q.t>0); if(live) due.forEach(q=>q.fn());
