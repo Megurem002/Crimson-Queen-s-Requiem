@@ -52,7 +52,7 @@ function boom(x,z,r,dmg,o={}){ S.fx.push({k:o.fx||'boom',x,z,r,t:0,d:.32}); sfx(
 const nearest=(x,z,r,skip)=>{ let b=null,bd=r; for(const f of S.foes){ if(f.dead||(skip&&skip.includes(f))) continue; const d=hyp(f.x-x,f.z-z)-f.d.r; if(d<bd){ bd=d; b=f; } } return b; };
 const reach=()=>98*(1+.18*up('reach'));
 
-function sweep(a,dmg){ const p=S.p, R=reach(), h=.95+.34*up('arc'); let got=0; S.fx.push({k:'sweep',a,h,R,t:0,d:.17}); sfx('swing');
+function sweep(a,dmg){ const p=S.p, R=reach(), h=.95+.34*up('arc'); let got=0; S.fx.push({k:'sweep',a,h,R,t:0,d:.26,s:S.hand=-(S.hand||-1)}); sfx('swing');
   for(const f of S.foes){ if(f.dead) continue; const dx=f.x-p.x,dz=f.z-p.z,d=hyp(dx,dz); if(d>R+f.d.r) continue; let q=Math.abs(Math.atan2(dz,dx)-a)%TAU; if(q>Math.PI) q=TAU-q; if(q>h&&d>f.d.r+18) continue; got+=strike(f,dmg,{push:150,px:p.x,pz:p.z,bleed:up('edge')*4}); }
   if(got){ heal(Math.min(got*S.c.leech,4),got*S.c.leech>2); if(S.p.hp<S.p.max) spray(p.x,p.z,3,'#e2344a',54); } }
 function hexBurst(x,z,dmg,left,seen){ const r=66*(1+.22*up('wide')); S.fx.push({k:'hex',x,z,r,t:0,d:.36}); sfx('boom'); for(const f of S.foes) if(!f.dead&&hyp(f.x-x,f.z-z)<r+f.d.r){ strike(f,dmg,{push:60,px:x,pz:z,rich:true}); seen.push(f); }

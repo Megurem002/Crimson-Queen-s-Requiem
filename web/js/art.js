@@ -10,7 +10,7 @@ const C = CQ.C = {
   hairD:'#9f9078', hair:'#d2c5a5', hairL:'#f2e9cf',
   skinD:'#b98d80', skin:'#e6c2b0', iron:'#8e837a', ironL:'#c4bdb7', ironD:'#564e47',
   gold:'#b9803a', goldL:'#eebc62', flame:'#ffe9a6', brown:'#48352a', brownL:'#6f543f', brownD:'#2a1e19',
-  blue:'#3e3630', blueL:'#61564c', moss:'#332f2b', mossL:'#48423d', rust:'#4a2e27', rustL:'#65423a', rustD:'#33221f', glassB:'#4a78ba', glassV:'#73509f', glassT:'#3f8c84', moon:'#bccdea'
+  blue:'#3e3630', blueL:'#61564c', moss:'#332f2b', mossL:'#48423d', rust:'#4a2e27', rustL:'#65423a', rustD:'#33221f', glassB:'#4a78ba', glassV:'#73509f', glassT:'#3f8c84', moon:'#bccdea', silverD:'#6c737f', silver:'#b3bac6', silverH:'#eef2f8'
 };
 const pal = Object.values(C).map(h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)));
 const near = new Map();
@@ -46,8 +46,10 @@ const ember = CQ.ember = cv => { const o=mk(cv.width,cv.height),c=o.getContext('
 const rng = CQ.rng = s => () => { s=s+0x6D2B79F5|0; let t=Math.imul(s^s>>>15,1|s); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
 
 // ---------- The Crimson Queen: 128x128, feet at y=118 ----------
+// Where her weapon hand is, before lean and bob. The arm is foreshortened when she strikes toward or away from us.
+const handAt=(dir,arm)=>dir==='s'?[73+arm*13,76-arm*23]:dir==='d'?[79-arm*7,76-arm*4]:[79-arm*3,76-arm*19];
 function queen(c, dir, o){
-  const {ph=0,step=0,bob=0,lean=0,arm=0,wpn='fang',shut=false}=o, side=dir==='s', up=dir==='u';
+  const {ph=0,step=0,bob=0,lean=0,arm=0,shut=false}=o, side=dir==='s', up=dir==='u';
   const sw=Math.sin(ph)*step, X=64;
   // boots
   const f=Math.sin(ph)*4*step;
@@ -79,17 +81,9 @@ function queen(c, dir, o){
   poly(c,C.coal,X-6,62,X-2,63,X-2,73,X-6,73);
   if(!up) for(let i=0;i<4;i++) rect(c,i%2?C.gold:C.blood,X-1+(side?3:0),63+i*3,2,1);
   // arms. arm: 0 rest, 1 raised/attacking
-  const ax=X+(side?4:10), hand=[ax+5+arm*13, 76-arm*23];
+  const ax=X+(side?4:10), hand=handAt(dir,arm);
   line(c,C.ivoryD,6,X-9,57,X-13,66,X-10,74); line(c,C.ivory,4,X-9,57,X-12,66,X-9,73);
-  const weapon=()=>{ const [x,y]=hand;
-    if(wpn==='fang'){ const a=arm>.3?-.35:1.35, l=33, ex=x+Math.cos(a)*l, ey=y+Math.sin(a)*l;
-      if(arm>.3){ line(c,C.goldL,2,x-5,y+2,ex,ey); c.save(); c.translate(ex,ey); c.rotate(a); ell(c,C.wine,-6,0,8,19); poly(c,C.red,-4,-19,8,0,-4,19,-10,0); for(let i=-3;i<4;i++) ell(c,C.ivory,-4,i*6,1.6,1.6); line(c,C.ink,1,8,0,-8,-12); line(c,C.ink,1,8,0,-8,12); c.restore(); }
-      else { line(c,C.gold,2,x-1,y-7,x,y); poly(c,C.black,x-3,y+1,x+4,y+1,x+6,y+17,x+1,y+32,x-2,y+17); poly(c,C.red,x,y+3,x+2,y+3,x+3,y+17,x+1,y+28); rect(c,C.ivory,x-2,y+2,6,1); } }
-    else if(wpn==='hunt'){ const a=arm>.3?0:1.1; c.save(); c.translate(x,y); c.rotate(a); rect(c,C.ironD,0,-3,17,4); rect(c,C.ironL,1,-3,15,1.6); ell(c,C.iron,4,-1,4,3.4); poly(c,C.brownL,-4,0,2,0,0,8,-5,7); rect(c,C.gold,8,-4,2,2); c.restore(); }
-    else { ell(c,C.wine,x+3,y-8,8,8); ell(c,C.blood,x+3,y-8,6,6); ell(c,C.bright,x+2,y-9,3.6,3.6); ell(c,C.ivoryL,x+1,y-10,1.4,1.4); for(let i=0;i<3;i++){const a=ph+i*2.1; ell(c,C.bright,x+3+Math.cos(a)*11,y-8+Math.sin(a)*8,1.3,1.3);} } };
-  if(up) weapon();
   line(c,C.ivoryD,7,X+(side?2:9),57,ax+4+arm*4,65-arm*6,...hand); line(c,C.ivory,5,X+(side?2:9),57,ax+4+arm*4,64-arm*6,...hand); ell(c,C.ivoryL,ax+2,59,4,3.5); ell(c,C.skin,...hand,2.6,2.6);
-  if(!up) weapon();
   // collar, head
   poly(c,C.ivory,hx-6,47,hx+6,47,hx+8,54,hx-8,54); poly(c,C.ivoryL,hx-3,48,hx+4,48,hx+2,56,hx-2,56); ell(c,C.gold,hx,53,2.4,2.4); ell(c,C.bright,hx,53,1.4,1.4);
   if(up){ backHair(); c.fillStyle=C.hair; c.beginPath(); c.moveTo(hx,hy-12); c.bezierCurveTo(hx-15,hy-12,hx-12,hy+10,hx-13,hy+30); c.quadraticCurveTo(hx,hy+24,hx+12,hy+31); c.bezierCurveTo(hx+13,hy+8,hx+14,hy-12,hx,hy-12); c.fill();
@@ -111,16 +105,33 @@ function queen(c, dir, o){
   line(c,C.iron,1.4,hx-9,hy-10,hx,hy-12,hx+9,hy-10);
   rect(c,C.bright,hx-1,hy-15,3,3); rect(c,C.blood,hx-5,hy-13,2,2); rect(c,C.blood,hx+4,hy-13,2,2);
 }
-CQ.makeQueen = wpn => { const out={};
-  for(const d of['d','u','s']){ const P=(o)=>px(128,128,c=>queen(c,d,{wpn,...o}),true,.5,.12);
+// Her sprites carry no weapon. Every frame has .hand, the pixel her weapon hand is on, and the game draws the weapon there.
+// Any other sprite sheet works the same way once its frames are given a .hand.
+CQ.makeQueen = () => { const out={};
+  for(const d of['d','u','s']){ const P=(o)=>{ const i=px(128,128,c=>queen(c,d,o),true,.5,.12), [x,y]=handAt(d,o.arm||0), l=o.lean||0; i.hand=[(x-l*y+l*112)/2,(y+(o.bob||0))/2]; return i; };
     out[d]={ idle:[0,1,2,3].map(i=>P({bob:i===1||i===2?-1:0,ph:i*1.57,step:.25,shut:false})),
       walk:[...Array(8)].map((_,i)=>P({ph:i/8*6.283,step:1,bob:-Math.abs(Math.sin(i/8*6.283))*2})),
       atk:[P({arm:1,ph:.6,step:1,lean:.08}),P({arm:.75,ph:1,step:.8})], dash:[P({ph:1.5,step:2,lean:.34,bob:3})], hit:[P({ph:4,step:1.3,lean:-.16,shut:true})] }; }
-  out.death=[...Array(5)].map((_,i)=>px(128,128,c=>{ c.translate(64,118); c.rotate(-i*.3); c.scale(1,1-i*.07); c.translate(-64,-118); queen(c,'s',{wpn,ph:2,step:1,shut:true}); },true,.5,.12));
+  out.death=[...Array(5)].map((_,i)=>px(128,128,c=>{ c.translate(64,118); c.rotate(-i*.3); c.scale(1,1-i*.07); c.translate(-64,-118); queen(c,'s',{ph:2,step:1,shut:true}); },true,.5,.12));
   return out; };
-
-// Class card stand-ins at 128x128, used until CQ.CLASSES[...].art names a picture.
-CQ.classArt = wpn => px(128,128,c=>queen(c,'s',{wpn,arm:1,ph:.6,step:.6,lean:.04}),true,1,.12);
+// ---------- Her weapons: painted pointing right with the grip at 0,0, then drawn afresh at 48 angles so the pixels stay crisp
+const WEAPON = {
+  // closed parasol: crook handle, furled black silk with a wine ribbon, long steel tip
+  parasol(c){ c.strokeStyle=C.gold; c.lineWidth=3; c.lineCap='round'; c.beginPath(); c.arc(-8,4,4.5,-1.5,2.6); c.stroke(); line(c,C.gold,3,-7,-.5,4,0); rect(c,C.goldL,3,-3,3,6);
+    poly(c,C.coal,6,-2.5,13,-6,26,-6.5,40,-4,51,-1.5,51,1.5,40,4,26,6.5,13,6,6,2.5); poly(c,C.black,6,.5,26,2,51,.5,40,4,26,6.5,13,6); poly(c,C.ash,12,-5,26,-5.6,42,-3,26,-3.4); line(c,C.wine,1.6,14,4,30,2,46,1);
+    rect(c,C.blood,16,-7.5,4,15); rect(c,C.bright,16,-7.5,4,4); poly(c,C.red,17,6,22,14,15,12); poly(c,C.silver,50,-2.2,64,0,50,2.2); line(c,C.silverH,1.4,51,-1,62,0); },
+  // long-barrelled cavalry revolver: engraved silver, black grip
+  revolver(c){ poly(c,C.coal,-5,-6,4,-5,2,2,-1,11,-9,13,-11,8,-7,2); poly(c,C.ash,-5,-4,-2,-4,-6,8,-9,9,-6,1); rect(c,C.silver,-8,11,7,2.4);
+    poly(c,C.silver,-6,-13,-1,-14,20,-14,20,-4,5,-3,-5,-5); poly(c,C.silverD,-9,-17,-5,-16,-3,-11,-7,-11); c.strokeStyle=C.silverD; c.lineWidth=2; c.beginPath(); c.arc(7,-1,4,0,3.3); c.stroke();
+    rect(c,C.silver,18,-13,29,6); rect(c,C.silverH,-2,-14.5,49,2.6); rect(c,C.silverD,19,-7,20,3); rect(c,C.silver,45,-17,3,4);
+    rect(c,C.brownL,5,-12.5,12,10); rect(c,C.gold,5,-12.5,12,7); rect(c,C.goldL,6,-11.5,10,2.4); rect(c,C.brownL,9,-9,2,5); rect(c,C.brownL,13,-9,2,5); for(const x of[20,26,32,38]){ rect(c,C.ash,x,-11,2,2); rect(c,C.ash,x+2,-9,2,2); } rect(c,C.ash,42,-11,2,4); rect(c,C.ash,0,-11,2,2); rect(c,C.ash,2,-8,2,2); rect(c,C.ash,-3,-8,2,2); },
+};
+const TURN=48;
+CQ.makeWeapons = () => { const set=fn=>[...Array(TURN)].map((_,i)=>{ const a=i/TURN*6.283; return px(160,160,c=>{ c.translate(80,80); c.rotate(a); if(Math.cos(a)<-.01) c.scale(1,-1); fn(c); },true,.5); });
+  // thick dark blood that drips, with only a glint of red
+  const orb=f=>px(40,48,c=>{ const w=Math.sin(f*1.57); poly(c,C.wine,13,26,16,26,15.5,34+f*2,13.5,33+f*2); poly(c,C.wine,22,26,26,26,24.5,31+(f+2)%4*2,23,30+(f+2)%4*2); ell(c,C.ink,20,19,11.5,11.5+w*.5); ell(c,C.wine,20,18.6,10.4,10.4); ell(c,C.red,18.5+w,16.5,7,6.2,.4); ell(c,C.wine,20-w,19,5.5,2.6,.5); ell(c,C.blood,16.5,13,3,2.2,-.5); ell(c,C.bright,15.6,12.4,1.3,1.1); for(let i=0;i<4;i++){ const a=f*.39+i*1.57; ell(c,i%2?C.red:C.blood,20+Math.cos(a)*16,19+Math.sin(a)*7,1.6,1.6); } },true,.5);
+  return { at:(k,a)=>W[k][((Math.round(a/6.283*TURN)%TURN)+TURN)%TURN], parasol:W.parasol=set(WEAPON.parasol), revolver:W.revolver=set(WEAPON.revolver), orb:[0,1,2,3].map(orb) }; };
+const W={};
 
 // ---------- Hunters of the steps ----------
 function hunter(c,{ph=0,atk=0}){ const X=48,f=Math.sin(ph)*5,b=-Math.abs(Math.sin(ph))*1.5;
@@ -255,5 +266,5 @@ CQ.fx = { pool:px(44,22,c=>{ ell(c,C.wine,22,11,21,9); ell(c,C.blood,21,11,16,6.
   gem:px(13,17,c=>{ poly(c,C.red,6.5,1,12,8,6.5,16,1,8); poly(c,C.bright,6.5,2,10,8,6.5,9); rect(c,C.ivoryL,5,5,2,2); },true,.7),
   gemB:px(19,25,c=>{ poly(c,C.gold,9.5,1,18,12,9.5,24,1,12); poly(c,C.goldL,9.5,2,15,12,9.5,14); rect(c,C.flame,7,7,3,3); },true,.7),
   bolt:px(26,9,c=>{ line(c,C.brownL,2,3,4.5,20,4.5); poly(c,C.ironL,17,1,25,4.5,17,8); poly(c,C.ivory,1,1,7,4.5,1,8); },true,.7),
-  shot:px(18,8,c=>{ ell(c,C.gold,9,4,8,3); ell(c,C.flame,12,4,4,2); },true,.7), hex:px(24,24,c=>{ ell(c,C.wine,12,12,11,11); ell(c,C.blood,12,12,8,8); ell(c,C.bright,10,10,5,5); ell(c,C.ivoryL,9,9,2,2); },true,.7) };
+  shot:px(18,8,c=>{ ell(c,C.gold,9,4,8,3); ell(c,C.flame,12,4,4,2); },true,.7), hex:px(26,26,c=>{ ell(c,C.ink,13,13,11.5,11.5); ell(c,C.wine,13,13,10,10); ell(c,C.red,11.5,11.5,6.4,5.6,.4); ell(c,C.wine,14,13.5,4.6,2.2,.5); ell(c,C.blood,9.5,8.5,2.8,2); ell(c,C.bright,8.8,8,1.2,1.2); },true,.7) };
 }
