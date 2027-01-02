@@ -259,7 +259,10 @@ CQ.makeProps = () => { const P={}, small={lamp:.85,statue:.8,tree:.85,grave:.75,
   add('tree',120,150,58,142,c=>{ const b=(x,y,a,l,w)=>{ const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l; line(c,w>4?C.brownD:C.black,w,x,y,X,Y); if(w>4) line(c,C.brown,w*.3,x-w*.2,y,X-w*.2,Y); if(w>1.4){ b(X,Y,a-.48,l*.76,w*.62); b(X,Y,a+.42,l*.7,w*.6);} }; b(58,142,-1.62,44,13); poly(c,C.brownD,46,144,54,118,64,118,74,144); },10);
   add('post',46,70,22,64,c=>{ rect(c,C.brown,20,14,5,50); poly(c,C.brownL,4,18,42,14,42,42,4,45); rect(c,C.ivory,10,21,17,19); rect(c,C.blood,13,24,10,2); for(let i=0;i<3;i++) rect(c,C.ash,13,29+i*3,11,1); });
   return P; };
-CQ.fx = { pool:px(44,22,c=>{ ell(c,C.wine,22,11,21,9); ell(c,C.blood,21,11,16,6.6); ell(c,C.bright,16,8.6,5,1.8); },false,.7),
+// The crosshair for aiming by hand: a ring with four ticks and a centre dot, outlined so it shows on any ground.
+const sight=()=>{ const n=27, cv=mk(n,n), c=cv.getContext('2d'), m=13, on=[]; for(let y=0;y<n;y++) for(let x=0;x<n;x++){ const d=Math.hypot(x-m,y-m), axis=x===m||y===m; if(Math.round(d)===9&&!axis) on.push([x,y,C.ivoryL]); if((axis&&d>=6&&d<=12)||d===0) on.push([x,y,C.bright]); }
+  c.fillStyle=C.ink; for(const[x,y]of on) c.fillRect(x-1,y-1,3,3); for(const[x,y,col]of on){ c.fillStyle=col; c.fillRect(x,y,1,1); } return cv; };
+CQ.fx = { sight:sight(), pool:px(44,22,c=>{ ell(c,C.wine,22,11,21,9); ell(c,C.blood,21,11,16,6.6); ell(c,C.bright,16,8.6,5,1.8); },false,.7),
   gem:px(13,17,c=>{ poly(c,C.red,6.5,1,12,8,6.5,16,1,8); poly(c,C.bright,6.5,2,10,8,6.5,9); rect(c,C.ivoryL,5,5,2,2); },true,.7),
   gemB:px(19,25,c=>{ poly(c,C.gold,9.5,1,18,12,9.5,24,1,12); poly(c,C.goldL,9.5,2,15,12,9.5,14); rect(c,C.flame,7,7,3,3); },true,.7),
   bolt:px(26,9,c=>{ line(c,C.brownL,2,3,4.5,20,4.5); poly(c,C.ironL,17,1,25,4.5,17,8); poly(c,C.ivory,1,1,7,4.5,1,8); },true,.7),
