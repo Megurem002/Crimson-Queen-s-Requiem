@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Crimson Queen's Requiem</title>
+<meta name="claude:search" content="A playable browser game: a gothic isometric pixel-art roguelike in the style of a horde survivor. The player picks one of three weapon classes as a vampire queen, moves with WASD, dashes, drinks blood to heal, fights a crusader boss and spends permanent points on a skill tree.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="hud" hidden>
+  <div id="xpbar"><i id="xpfill"></i></div>
+  <div id="vitals"><div class="bar hp"><i id="hpfill"></i><b id="hptext"></b></div>
+    <div class="bar thin hunger"><i id="hufill"></i></div><small id="hulabel">Blood Hunger</small>
+    <div class="bar thin dash"><i id="dafill"></i></div><small>Dash</small><small id="ammo"></small></div>
+  <div id="clock"><span id="place">Cathedral Steps</span><strong id="time"></strong><small id="lvl"></small></div>
+  <div id="topbtns"><button id="bmute">Sound on</button><button id="bpause">Pause</button></div>
+  <p id="hint"></p>
+  <div id="bossbar" hidden><span>Elite crusader</span><div class="bar"><i id="bofill"></i></div></div>
+</div>
+<main id="title" class="screen">
+  <div class="veil"><h1>Crimson Queen's Requiem</h1>
+    <p class="lede">She leaves the last of her territory. The city is lit for a hunt.</p>
+    <div id="classes" role="group" aria-label="Choose a weapon"></div>
+    <div class="row"><fieldset id="hunts"><legend>Hunt length</legend></fieldset>
+      <button id="btree" class="ghost">Skill tree</button></div>
+    <p class="keys"><b>WASD</b> move <b>Space</b> dash <b>Hold left mouse</b> aim <b>Q</b> spend Blood Hunger <b>Esc</b> pause<br>Her weapon attacks the nearest enemy by itself. The dash does not protect her.</p></div>
+</main>
+<section id="cards" class="screen dim" hidden><h2>The night offers a choice</h2><div id="cardrow"></div><p class="keys">Click, or press <b>1</b> <b>2</b> <b>3</b></p></section>
+<section id="tree" class="screen dim" hidden><h2>Skill tree</h2><p id="pts"></p><div id="branches"></div><div class="row"><button id="tback">Done</button><button id="treset" class="ghost">Take all points back</button></div>
+  <details><summary>Testing tools</summary><p>For checking builds only.</p><div class="row"><button id="tgive" class="ghost">Add a point</button><button id="twipe" class="ghost">Erase all progress</button></div></details></section>
+<section id="paused" class="screen dim" hidden><h2>Paused</h2><div id="build"></div><div class="row"><button id="resume">Resume</button><button id="quit" class="ghost">Leave this run</button></div></section>
+<section id="over" class="screen dim" hidden><h2 id="otitle"></h2><p id="otext"></p><dl id="ostats"></dl><div class="row"><button id="again">Hunt again</button><button id="otree" class="ghost">Skill tree</button><button id="omenu" class="ghost">Title</button></div></section>
+<script src="js/art.js"></script><script src="js/data.js"></script><script src="js/audio.js"></script><script src="js/game.js"></script><script src="js/render.js"></script><script src="js/ui.js"></script>
+</body></html>

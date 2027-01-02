@@ -1,12 +1,12 @@
 // Tuning lives here: classes, weapon upgrades, skill tree, enemies, waves, map.
 'use strict';
-CQ.HUNTS = { full:{name:'Full hunt',secs:480,note:'The crusader arrives at 8:00'}, short:{name:'Quick test',secs:100,note:'The crusader arrives at 1:40'} };
+CQ.HUNTS = { full:{name:'Full hunt',secs:480,note:'The crusader arrives at 8:00'}, short:{name:'Quick test',secs:100,note:'Two free upgrades, softer hits, and the crusader arrives at 1:40'} };
 CQ.CLASSES = {
   fang:{name:'Fang',weapon:'Parasol',hp:120,armor:.18,speed:158,leech:.11,pool:3.5,rate:.62,dmg:17,
     blurb:'Fight inside the pack. Every hit feeds her.',facts:['Toughest','Heals on every hit','Shortest reach']},
-  hunt:{name:'Hunt',weapon:'Revolver',hp:92,armor:.08,speed:164,leech:.015,pool:6,rate:.34,dmg:15,
+  hunt:{name:'Hunt',weapon:'Revolver',hp:100,armor:.1,speed:164,leech:.015,pool:6,rate:.3,dmg:18.5,
     blurb:'Shoot from the edge, then step in to drink.',facts:['Long reach','Heals from blood pools','Six shots, then reload']},
-  hex:{name:'Hex',weapon:'Blood hex',hp:82,armor:.04,speed:160,leech:0,pool:7,rate:1.0,dmg:20,
+  hex:{name:'Hex',weapon:'Blood hex',hp:82,armor:.04,speed:160,leech:0,pool:7,rate:1.08,dmg:19,
     blurb:'Burst whole packs. Nothing protects her but distance.',facts:['Hits groups','Heals from blood pools','Most fragile']}
 };
 // In-run upgrades change only how the chosen weapon works.
@@ -43,12 +43,12 @@ CQ.TREE = [
 CQ.FOES = {
   hunter:{hp:30,speed:74,dmg:10,r:15,xp:1,mass:1,h:72}, hound:{hp:20,speed:128,dmg:8,r:15,xp:1,mass:.8,h:46},
   acolyte:{hp:26,speed:62,dmg:9,r:14,xp:2,mass:1,h:72}, brute:{hp:300,speed:56,dmg:22,r:28,xp:14,mass:6,h:105},
-  crusader:{hp:2600,speed:78,dmg:16,r:36,xp:40,mass:99,h:170}
+  crusader:{hp:3300,speed:78,dmg:16,r:36,xp:40,mass:99,h:170}
 };
 // p runs 0..1 across the hunt. rate = spawns a second, cap = most alive at once.
 CQ.WAVES = [
   {p:0,rate:1.3,cap:16,mix:{hunter:1}}, {p:.1,rate:1.8,cap:26,mix:{hunter:3,hound:1}}, {p:.25,rate:2.3,cap:36,mix:{hunter:3,hound:2,acolyte:.6}},
-  {p:.42,rate:2.9,cap:48,mix:{hunter:3,hound:3,acolyte:1}}, {p:.6,rate:3.5,cap:60,mix:{hunter:3,hound:3,acolyte:1.3}}, {p:.8,rate:4.2,cap:74,mix:{hunter:4,hound:4,acolyte:1.5}}
+  {p:.42,rate:2.9,cap:48,mix:{hunter:3,hound:3,acolyte:1}}, {p:.6,rate:3.9,cap:64,mix:{hunter:3,hound:3,acolyte:1.3}}, {p:.8,rate:5,cap:84,mix:{hunter:4,hound:4,acolyte:1.5}}
 ];
 CQ.ELITES = [.22,.4,.56,.7,.82,.9];
 CQ.MAP = { size:46, start:[39,24], boss:[19,18.5], plaza:[15,12,27,25], stair:[28,15,31,22], road:[32,16,43,30],
