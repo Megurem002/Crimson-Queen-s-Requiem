@@ -1,0 +1,4 @@
+const {chromium,PAGE,OUT}=require('./paths.cjs');(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});
+await Promise.all([['ultra',2560,1080],['ph',390,780]].map(async([n,w,h])=>{const p=await b.newPage({viewport:{width:w,height:h}});p.on('pageerror',e=>console.log('ERR',n,e.message));await p.goto(PAGE);await p.click('#bstart');await p.click('#class-hunt:enabled');await p.waitForTimeout(300);await p.screenshot({path:`${OUT}/${n}0.png`});
+await p.evaluate(()=>{const q=CQ.P2W(-250,-900);CQ.god=true;CQ.S.sealed=true;CQ.S.p.x=q.x;CQ.S.p.z=q.z});await p.waitForTimeout(1800);await p.screenshot({path:`${OUT}/${n}1.png`});
+await p.evaluate(()=>{const q=CQ.P2W(900,CQ.MAP.top+60),S=CQ.S;S.open1=true;S.area=1;S.t=S.dur;S.p.x=q.x;S.p.z=q.z});await p.waitForTimeout(7500);await p.screenshot({path:`${OUT}/${n}2.png`})}));await b.close()})().catch(e=>{console.log('STOP',e.message);process.exit(1)})
